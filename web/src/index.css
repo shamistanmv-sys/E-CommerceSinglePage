@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Graphite: text, dark surfaces */
+  --color-ink-50: #f6f7f8;
+  --color-ink-100: #eceef1;
+  --color-ink-200: #d6dae0;
+  --color-ink-300: #b3bac4;
+  --color-ink-400: #8a93a0;
+  --color-ink-500: #6b7482;
+  --color-ink-600: #535b67;
+  --color-ink-700: #3d434c;
+  --color-ink-800: #2a2e35;
+  --color-ink-900: #1c1f24;
+  --color-ink-950: #121417;
+
+  /*
+   * Brand accent: the whole scale is derived from one runtime variable, --brand,
+   * which the admin can change (Admin → Görünüş). Default: "safety orange".
+   */
+  --color-brand-50: color-mix(in oklab, var(--brand) 7%, white);
+  --color-brand-100: color-mix(in oklab, var(--brand) 15%, white);
+  --color-brand-200: color-mix(in oklab, var(--brand) 32%, white);
+  --color-brand-300: color-mix(in oklab, var(--brand) 55%, white);
+  --color-brand-400: color-mix(in oklab, var(--brand) 78%, white);
+  --color-brand-500: var(--brand);
+  --color-brand-600: color-mix(in oklab, var(--brand) 86%, black);
+  --color-brand-700: color-mix(in oklab, var(--brand) 72%, black);
+  --color-brand-800: color-mix(in oklab, var(--brand) 58%, black);
+  --color-brand-900: color-mix(in oklab, var(--brand) 46%, black);
+}
+
+:root {
+  --brand: #f26b1d;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink-900 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
