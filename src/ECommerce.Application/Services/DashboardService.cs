@@ -16,16 +16,27 @@ internal sealed class DashboardService(
     {
         var lowStockThreshold = catalogOptions.Value.LowStockThreshold;
 
-        // Sequential queries: a DbContext instance does not support parallel operations.
         var products = db.Products.AsNoTracking();
-        var totalProducts = await products.CountAsync(cancellationToken);
-        var activeProducts = await products.CountAsync(p => p.IsActive, cancellationToken);
-        var featuredProducts = await products.CountAsync(p => p.IsFeatured, cancellationToken);
-        var outOfStock = await products.CountAsync(p => p.StockQuantity == 0, cancellationToken);
-        var lowStock = await products.CountAsync(p => p.StockQuantity > 0 && p.StockQuantity <= lowStockThreshold, cancellationToken);
 
-        var totalCategories = await db.Categories.CountAsync(cancellationToken);
-        var activeCategories = await db.Categories.CountAsync(c => c.IsActive, cancellationToken);
+        // All product figures in ONE pass over the table (count(*) FILTER (...)), instead of five scans.
+        var stats = await products
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Active = g.Count(p => p.IsActive),
+                Featured = g.Count(p => p.IsFeatured),
+                OutOfStock = g.Count(p => p.StockQuantity == 0),
+                LowStock = g.Count(p => p.StockQuantity > 0 && p.StockQuantity <= lowStockThreshold),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var categoryStats = await db.Categories
+            .GroupBy(_ => 1)
+            .Select(g => new { Total = g.Count(), Active = g.Count(c => c.IsActive) })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Uses the (is_read, created_at) index.
         var unread = await db.ContactMessages.CountAsync(m => !m.IsRead, cancellationToken);
 
         var recent = await products
@@ -33,14 +44,15 @@ internal sealed class DashboardService(
             .Take(5)
             .Select(p => new
             {
-                p.Id, p.Name, p.Sku, Price = p.DiscountPrice ?? p.Price, p.IsActive, p.CreatedAt,
+                p.Id, p.Name, p.Sku, Price = p.EffectivePrice, p.IsActive, p.CreatedAt,
                 ImageKey = p.Images.Where(i => i.IsMain).Select(i => i.StorageKey).FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
         return new DashboardDto(
-            totalProducts, activeProducts, featuredProducts, outOfStock, lowStock, lowStockThreshold,
-            totalCategories, activeCategories, unread,
+            stats?.Total ?? 0, stats?.Active ?? 0, stats?.Featured ?? 0, stats?.OutOfStock ?? 0, stats?.LowStock ?? 0,
+            lowStockThreshold,
+            categoryStats?.Total ?? 0, categoryStats?.Active ?? 0, unread,
             recent.Select(r => new RecentProductDto(
                 r.Id, r.Name, r.Sku, r.Price, r.IsActive,
                 r.ImageKey is null ? null : fileStorage.GetPublicUrl(r.ImageKey), r.CreatedAt)).ToList());

@@ -105,6 +105,10 @@ işləyir. Rekursiv CTE və ya `ltree` lazım olsa sonra əlavə edilə bilər.
 - `sku` və `slug` unikal.
 - `discount_price` nullable; varsa `0 < discount_price < price` (DB `CHECK` constraint + validasiya).
 - `price >= 0`, `stock_quantity >= 0` (CHECK constraint).
+- `effective_price` — müştərinin real ödədiyi qiymət (`COALESCE(discount_price, price)`). Domain
+  (`Product.SetPricing`) yazır, DB `CHECK (effective_price = COALESCE(discount_price, price))` ilə
+  uyğunsuzluğa icazə vermir. Məqsəd: qiymət filtri və sıralaması indeksdən istifadə etsin
+  (ifadə üzərində `COALESCE(...)` sorğusu indeksi işlədə bilmir).
 - **Silmə:** MVP-də sifariş olmadığı üçün hard delete (şəkil faylları da silinir). Gizlətmək üçün
   `is_active = false`. Sifariş modulu gələndə sifarişlər məhsul məlumatını **snapshot** kimi saxlayacaq.
 
@@ -121,13 +125,58 @@ işləyir. Rekursiv CTE və ya `ltree` lazım olsa sonra əlavə edilə bilər.
 
 ## 5. İndekslər
 
-| Cədvəl | İndeks |
-|---|---|
-| categories | `UNIQUE(slug)`, `(parent_id, sort_order)` |
-| products | `UNIQUE(slug)`, `UNIQUE(sku)`, `(category_id)`, `(is_active, is_featured)`, `(created_at)` |
-| product_images | `(product_id, sort_order)` |
+Qayda: **hər indeks real bir sorğu formasına xidmət edir**. Seçiciliyi aşağı olan (`is_active` kimi
+boolean) və başqa indeksin sol hissəsi ilə üst-üstə düşən indekslər saxlanmır, çünki hər indeks hər
+INSERT/UPDATE-i yavaşladır və yaddaş tutur.
 
-Axtarış MVP-də `ILIKE '%...%'` (ad və SKU üzrə). Məhsul sayı minlərlə olanda `pg_trgm` GIN indeksi əlavə olunur.
+| Cədvəl | İndeks | Hansı sorğu üçün |
+|---|---|---|
+| categories | `UNIQUE(slug)`, `(parent_id, sort_order)` | slug ilə tapma, ağac |
+| products | `UNIQUE(slug)` | məhsul səhifəsi |
+| products | `UNIQUE(sku)` | SKU unikallıq yoxlaması |
+| products | `ix_products_category_id_created_at (category_id, created_at DESC, id DESC)` | kateqoriya səhifəsi (yenilər əvvəl); FK yoxlaması və kateqoriya sayları da bunu istifadə edir |
+| products | `ix_products_created_at (created_at DESC, id DESC)` | bütün kataloq / admin siyahısı / dashboard "son məhsullar" |
+| products | `ix_products_featured (created_at DESC) WHERE is_active AND is_featured` | ana səhifə "seçilmişlər" (kiçik partial indeks) |
+| products | `ix_products_effective_price (effective_price, id)` | qiymətə görə sıralama, min/max qiymət filtri |
+| products | `ix_products_name_trgm` GIN `lower(name) gin_trgm_ops` | ad üzrə axtarış (`LIKE '%..%'`) |
+| products | `ix_products_sku_trgm` GIN `sku gin_trgm_ops` | SKU hissəsi üzrə axtarış |
+| product_translations | PK `(product_id, language)`, `ix_product_translations_name_trgm` GIN `lower(name)` | tərcümə; tərcümə adı üzrə axtarış |
+| product_images | `(product_id, sort_order)` | məhsulun şəkilləri |
+| product_views | PK `(product_id, visitor_hash)` | təkrar baxış yoxlaması |
+| contact_messages | `(is_read, created_at)` | oxunmamışlar, siyahı |
+
+Silinmiş (lazımsız) indekslər: `(category_id)` (kompozit indeksin sol hissəsi onu əvəz edir),
+`(is_active, is_featured)` (boolean, aşağı seçicilik; yerinə partial indeks), tək `(created_at)`.
+
+`lower(name)` üzrə trigram indeksləri EF ilə modelləşdirilə bilmir, ona görə yalnız
+`AddQueryIndexes` migration-unda xam SQL ilə yaradılır. `pg_trgm` extension-u `AppDbContext`-də elan olunub.
+
+### 5.1 Sorğu tuning-i (həcm böyüyəndə)
+
+| Sorğu | Problem | Həll |
+|---|---|---|
+| Axtarış | `ad LIKE OR EXISTS(tərcümə) OR sku LIKE` → PostgreSQL bütün cədvəli skan edir | `id IN (ad uyğunları ∪ tərcümə uyğunları ∪ SKU uyğunları)`: hər hissə öz trigram indeksi ilə |
+| Qiymət filtri / sıralama | `COALESCE(discount_price, price)` indeksə düşmür | saxlanan `effective_price` sütunu + indeks |
+| Səhifələmə | hər səhifədə ayrıca `COUNT(*)` | əvvəl səhifə oxunur; səhifə dolmayıbsa cəm `COUNT` olmadan hesablanır |
+| Siyahı proyeksiyası | hər sətir üçün kateqoriya JOIN-i + tərcümə alt sorğuları | kateqoriya adı keşlənmiş ağacdan; əsas dildə (az) tərcümə alt sorğusu ümumiyyətlə yoxdur |
+| Kateqoriya ağacı | hər sorğuda bütün məhsullar üzrə `GROUP BY` | aktiv məhsul sayları 2 dəq. keşlənir, məhsul yaradılanda/silinəndə/kateqoriyası və ya statusu dəyişəndə sıfırlanır |
+| Dashboard | 5 ayrı `COUNT` (5 skan) | bir keçid: `count(*) FILTER (WHERE ...)` |
+| Məhsul səhifəsi | lazımsız `JOIN categories` | kateqoriya keşlənmiş ağacdan; şəkillər + tərcümələr bir sorğuda (`SingleQuery`) |
+| Bütün kateqoriyalar görünəndə | `category_id = ANY(bütün id-lər)` | şərt ümumiyyətlə qoyulmur |
+
+Ölçmə (300 000 məhsul, 150 000 tərcümə, tək nüvə, isti keş, `EXPLAIN ANALYZE`):
+
+| Sorğu | Əvvəl | Sonra |
+|---|---|---|
+| Axtarış (1-ci səhifə) | 424 ms + 368 ms `COUNT` | 3 ms (COUNT lazım olmadı) |
+| Qiymətə görə sıralama | 195 ms | 0.7 ms |
+| Qiymət aralığı filtri | 11.7 ms | 4.3 ms |
+| Dashboard sayları | 349 ms (5 sorğu) | 189 ms (1 sorğu) |
+| Kateqoriya ağacı sayları | 192 ms, hər sorğuda | keşdən, 2 dəqiqədə ən çox 1 dəfə |
+| Kateqoriya səhifəsi / seçilmişlər | 1.6 ms / 0.3 ms | 3 ms / 0.1 ms (onsuz da indeksli idi) |
+
+Qeyd: `effective_price` migration-u mövcud sətirləri bir `UPDATE` ilə doldurur. Çox böyük cədvəldə bunu
+az trafikli vaxtda işlətmək lazımdır, sonra autovacuum ölü sətirləri təmizləyir.
 
 ## 6. Çoxdillilik (tərcümə cədvəlləri)
 

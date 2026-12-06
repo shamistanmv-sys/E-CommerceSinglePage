@@ -27,7 +27,7 @@ internal sealed class CategoryService(
     public async Task<IReadOnlyList<CategoryTreeDto>> GetPublicTreeAsync(CancellationToken cancellationToken)
     {
         var tree = await treeProvider.GetAsync(cancellationToken);
-        var counts = await GetDirectProductCountsAsync(activeOnly: true, cancellationToken);
+        var counts = await treeProvider.GetActiveProductCountsAsync(cancellationToken);
         var lang = language.Code;
 
         CategoryTreeDto Map(CategoryNode node) => new(
@@ -49,7 +49,7 @@ internal sealed class CategoryService(
         if (node is null || !tree.IsVisible(node.Id))
             throw NotFound(slug);
 
-        var counts = await GetDirectProductCountsAsync(activeOnly: true, cancellationToken);
+        var counts = await treeProvider.GetActiveProductCountsAsync(cancellationToken);
         var lang = language.Code;
 
         return new CategoryDetailsDto(
@@ -70,7 +70,8 @@ internal sealed class CategoryService(
     public async Task<IReadOnlyList<AdminCategoryTreeDto>> GetAdminTreeAsync(CancellationToken cancellationToken)
     {
         var tree = await treeProvider.GetAsync(cancellationToken);
-        var counts = await GetDirectProductCountsAsync(activeOnly: false, cancellationToken);
+        // Admin: exact, uncached counts of all products (low traffic).
+        var counts = await GetAllProductCountsAsync(cancellationToken);
 
         AdminCategoryTreeDto Map(CategoryNode node) => new(
             node.Id,
@@ -246,15 +247,14 @@ internal sealed class CategoryService(
         return siblings.Count == 0 ? 0 : siblings.Max(s => s.SortOrder) + 1;
     }
 
-    private async Task<Dictionary<Guid, int>> GetDirectProductCountsAsync(bool activeOnly, CancellationToken cancellationToken) =>
+    private async Task<Dictionary<Guid, int>> GetAllProductCountsAsync(CancellationToken cancellationToken) =>
         await db.Products
-            .Where(p => !activeOnly || p.IsActive)
             .GroupBy(p => p.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CategoryId, x => x.Count, cancellationToken);
 
-    private static int CountSubtree(CategoryTreeSnapshot tree, Guid id, Dictionary<Guid, int> directCounts, bool activeOnly) =>
-        tree.GetSubtreeIds(id, activeOnly).Sum(directCounts.GetValueOrDefault);
+    private static int CountSubtree(CategoryTreeSnapshot tree, Guid id, IReadOnlyDictionary<Guid, int> directCounts, bool activeOnly) =>
+        tree.GetSubtreeIds(id, activeOnly).Sum(categoryId => directCounts.GetValueOrDefault(categoryId));
 
     private async Task<AdminCategoryDto> ToAdminDtoAsync(Category category, CancellationToken cancellationToken)
     {
