@@ -6,6 +6,8 @@ export interface PagedResult<T> {
   pageSize: number
   totalCount: number
   totalPages: number
+  /** True when the server stopped counting at a limit: the real total is greater (show "1000+"). */
+  isTotalCapped: boolean
 }
 
 export interface ProblemDetails {

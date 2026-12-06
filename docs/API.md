@@ -25,9 +25,13 @@
   "page": 1,
   "pageSize": 12,
   "totalCount": 57,
-  "totalPages": 5
+  "totalPages": 5,
+  "isTotalCapped": false
 }
 ```
+
+`isTotalCapped: true` — server saymanı limitdə dayandırıb, real say `totalCount`-dan çoxdur (UI "1000+"
+göstərir). Hazırda yalnız public axtarışda (`q`) istifadə olunur; limit `Catalog:SearchCountLimit` (1000).
 
 ### Xəta cavabları — RFC 7807 ProblemDetails
 
@@ -64,7 +68,7 @@
 |---|---|---|
 | GET | `/api/categories` | Aktiv kateqoriyaların **ağacı** (`children` daxil), `sortOrder` ilə |
 | GET | `/api/categories/{slug}` | Kateqoriya + breadcrumb yolu + birbaşa alt kateqoriyalar |
-| GET | `/api/products` | Səhifələnmiş siyahı. Parametrlər: `category` (slug, alt kateqoriyalar daxil), `q` (axtarış: ad/SKU), `minPrice`, `maxPrice`, `inStock`, `onSale`, `sort`, `page`, `pageSize` |
+| GET | `/api/products` | Səhifələnmiş siyahı. Parametrlər: `category` (slug, alt kateqoriyalar daxil), `q` (axtarış: ad — bütün dillərdə — və SKU hissəsi, böyük/kiçik hərf fərq etmir, maks. 5 söz), `minPrice`, `maxPrice`, `inStock`, `onSale`, `sort`, `page`, `pageSize` |
 | GET | `/api/products/featured?take=8` | Seçilmiş məhsullar |
 | GET | `/api/products/{slug}` | Məhsul detalları + bütün şəkillər + kateqoriya breadcrumb |
 | POST | `/api/contact` | Əlaqə formu (rate limit) |
@@ -92,6 +96,8 @@
 { "id": "uuid", "name": "Xırdavat", "slug": "xirdavat", "imageUrl": null,
   "productCount": 24, "children": [ ... ] }
 ```
+`productCount` keşdən gəlir: məhsul yaradılanda, silinəndə, statusu və ya kateqoriyası dəyişəndə dərhal
+yenilənir, digər hallarda ən gec 2 dəqiqəyə.
 
 ## 3. Autentifikasiya
 
