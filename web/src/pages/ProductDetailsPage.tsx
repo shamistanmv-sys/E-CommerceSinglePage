@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -6,18 +6,19 @@ import { Check, ChevronLeft, ChevronRight, ImageOff, Mail, Phone, X } from 'luci
 import { Breadcrumbs } from '@/components/catalog/Breadcrumbs'
 import { Price } from '@/components/catalog/Price'
 import { ProductCard, ProductGrid } from '@/components/catalog/ProductCard'
+import { ViewCount } from '@/components/catalog/ViewCount'
 import { buttonClasses } from '@/components/ui/Button'
 import { PageLoader } from '@/components/ui/Spinner'
 import { ErrorState } from '@/components/ui/States'
 import { site } from '@/config/site'
-import { catalogApi, catalogKeys } from '@/features/catalog/api'
+import { catalogApi, catalogKeys, registerProductView } from '@/features/catalog/api'
 import { getErrorStatus } from '@/services/apiClient'
 import type { ProductDetails, ProductImage } from '@/types/api'
 import { cn } from '@/utils/cn'
 import { discountPercent } from '@/utils/format'
 import NotFoundPage from './NotFoundPage'
 
-const LOW_STOCK = 5
+const LOW_STOCK = site.lowStockThreshold
 
 export default function ProductDetailsPage() {
   const { slug = '' } = useParams()
@@ -42,6 +43,9 @@ export default function ProductDetailsPage() {
 
 function ProductView({ product }: { product: ProductDetails }) {
   const { t } = useTranslation()
+
+  // Count the view once the product is shown (deduplicated per IP on the server).
+  useEffect(() => registerProductView(product.id), [product.id])
   const percent = discountPercent(product.price, product.discountPrice)
   const mainImage = product.images.find((i) => i.isMain) ?? product.images[0]
   const metaDescription = product.shortDescription ?? product.description?.slice(0, 160) ?? product.name
@@ -75,9 +79,12 @@ function ProductView({ product }: { product: ProductDetails }) {
             {product.category.name}
           </Link>
           <h1 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-ink-900 sm:text-3xl">{product.name}</h1>
-          <p className="mt-2 text-sm text-ink-500">
-            {t('product.sku')}: <span className="font-medium text-ink-700">{product.sku}</span>
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-500">
+            <p>
+              {t('product.sku')}: <span className="font-medium text-ink-700">{product.sku}</span>
+            </p>
+            <ViewCount count={product.viewCount} />
+          </div>
 
           <div className="mt-6 rounded-xl bg-ink-50 p-5">
             <Price size="lg" price={product.price} discountPrice={product.discountPrice} currency={product.currency} />

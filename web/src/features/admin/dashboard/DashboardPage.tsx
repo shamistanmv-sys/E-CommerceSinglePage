@@ -53,7 +53,7 @@ export default function DashboardPage() {
               icon={<AlertTriangle className="size-5" />}
               label={t('admin.dashboard.outOfStock')}
               value={data.outOfStockProducts}
-              note={t('admin.dashboard.lowStock', { count: data.lowStockProducts })}
+              note={t('admin.dashboard.lowStock', { count: data.lowStockProducts, threshold: data.lowStockThreshold })}
               tone={data.outOfStockProducts > 0 ? 'warning' : 'neutral'}
               to="/admin/products?lowStock=true"
             />

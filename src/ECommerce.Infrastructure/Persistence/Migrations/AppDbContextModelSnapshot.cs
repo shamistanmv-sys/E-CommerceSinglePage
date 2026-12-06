@@ -151,6 +151,10 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<int>("ViewCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("view_count");
+
                     b.HasKey("Id")
                         .HasName("pk_products");
 
@@ -221,6 +225,27 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_product_images_product_id_sort_order");
 
                     b.ToTable("product_images", (string)null);
+                });
+
+            modelBuilder.Entity("ECommerce.Domain.Catalog.ProductView", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<byte[]>("VisitorHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("visitor_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("ProductId", "VisitorHash")
+                        .HasName("pk_product_views");
+
+                    b.ToTable("product_views", (string)null);
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Contact.ContactMessage", b =>
@@ -561,7 +586,41 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_categories_categories_parent_id");
 
+                    b.OwnsMany("ECommerce.Domain.Catalog.CategoryTranslation", "Translations", b1 =>
+                        {
+                            b1.Property<Guid>("CategoryId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("category_id");
+
+                            b1.Property<string>("Language")
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("language");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("description");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("name");
+
+                            b1.HasKey("CategoryId", "Language")
+                                .HasName("pk_category_translations");
+
+                            b1.ToTable("category_translations", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("CategoryId")
+                                .HasConstraintName("fk_category_translations_categories_category_id");
+                        });
+
                     b.Navigation("Parent");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Catalog.Product", b =>
@@ -573,7 +632,46 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_products_categories_category_id");
 
+                    b.OwnsMany("ECommerce.Domain.Catalog.ProductTranslation", "Translations", b1 =>
+                        {
+                            b1.Property<Guid>("ProductId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("product_id");
+
+                            b1.Property<string>("Language")
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("language");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(10000)
+                                .HasColumnType("character varying(10000)")
+                                .HasColumnName("description");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("name");
+
+                            b1.Property<string>("ShortDescription")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("short_description");
+
+                            b1.HasKey("ProductId", "Language")
+                                .HasName("pk_product_translations");
+
+                            b1.ToTable("product_translations", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProductId")
+                                .HasConstraintName("fk_product_translations_products_product_id");
+                        });
+
                     b.Navigation("Category");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Catalog.ProductImage", b =>
@@ -584,6 +682,16 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_product_images_products_product_id");
+                });
+
+            modelBuilder.Entity("ECommerce.Domain.Catalog.ProductView", b =>
+                {
+                    b.HasOne("ECommerce.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_views_products_product_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

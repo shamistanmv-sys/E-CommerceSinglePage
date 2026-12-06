@@ -15,6 +15,8 @@ import { ErrorState } from '@/components/ui/States'
 import { getErrorMessage, getFieldErrors } from '@/services/apiClient'
 import type { AdminCategory, AdminCategoryTree } from '@/types/api'
 import { adminApi, adminKeys, imageRules, invalidateCatalog } from '../api'
+import { TranslationSection } from '../TranslationSection'
+import { emptyToNull, hasAnyText, translationLanguages } from '../translations'
 import { flattenCategories, indentLabel, selfAndDescendantIds } from './categoryTree'
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -114,6 +116,19 @@ function CategoryForm({
     parentId: z.string(),
     description: z.string().max(2000, t('admin.validation.maxLength', { count: 2000 })),
     isActive: z.boolean(),
+    translations: z.array(
+      z
+        .object({
+          language: z.string(),
+          name: z.string().max(150, t('admin.validation.maxLength', { count: 150 })),
+          description: z.string().max(2000, t('admin.validation.maxLength', { count: 2000 })),
+        })
+        // The name is required once any text of the language is filled in.
+        .refine((row) => !hasAnyText(row.description) || hasAnyText(row.name), {
+          path: ['name'],
+          message: t('admin.validation.required'),
+        }),
+    ),
   })
   type FormValues = z.infer<typeof schema>
 
@@ -130,6 +145,10 @@ function CategoryForm({
       parentId: category?.parentId ?? defaultParentId ?? '',
       description: category?.description ?? '',
       isActive: category?.isActive ?? true,
+      translations: translationLanguages.map(({ code }) => {
+        const saved = category?.translations.find((tr) => tr.language === code)
+        return { language: code, name: saved?.name ?? '', description: saved?.description ?? '' }
+      }),
     },
   })
 
@@ -147,6 +166,10 @@ function CategoryForm({
       // null: the API keeps the current position, or appends to the end of a new parent.
       sortOrder: null,
       isActive: values.isActive,
+      // A language with no text is left out (= no translation, the default-language text is shown).
+      translations: values.translations
+        .filter((tr) => hasAnyText(tr.name, tr.description))
+        .map((tr) => ({ language: tr.language, name: tr.name.trim(), description: emptyToNull(tr.description) })),
     }
     try {
       if (category) await adminApi.categories.update(category.id, request)
@@ -193,6 +216,21 @@ function CategoryForm({
         description={t('admin.categories.isActiveHint')}
         {...register('isActive')}
       />
+      {translationLanguages.map((language, index) => (
+        <TranslationSection key={language.code} language={language}>
+          <Input
+            label={t('admin.categories.name')}
+            error={errors.translations?.[index]?.name?.message}
+            {...register(`translations.${index}.name`)}
+          />
+          <Textarea
+            label={t('admin.fields.description')}
+            rows={2}
+            error={errors.translations?.[index]?.description?.message}
+            {...register(`translations.${index}.description`)}
+          />
+        </TranslationSection>
+      ))}
     </form>
   )
 }

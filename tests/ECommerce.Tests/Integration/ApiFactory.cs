@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Constants;
+using ECommerce.Application.Dtos.Auth;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;

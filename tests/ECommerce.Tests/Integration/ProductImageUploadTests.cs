@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using ECommerce.Application.Catalog.Products;
+using ECommerce.Application.Dtos.Products;
 
 namespace ECommerce.Tests.Integration;
 

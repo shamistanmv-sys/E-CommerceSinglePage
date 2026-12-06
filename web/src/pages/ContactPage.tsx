@@ -73,8 +73,8 @@ export default function ContactPage() {
   const details = [
     { icon: <Phone className="size-5" />, label: t('contact.phone'), value: site.contact.phone, href: phoneHref },
     { icon: <Mail className="size-5" />, label: t('contact.email'), value: site.contact.email, href: `mailto:${site.contact.email}` },
-    { icon: <MapPin className="size-5" />, label: t('contact.address'), value: site.contact.address },
-    { icon: <Clock className="size-5" />, label: t('contact.hours'), value: site.contact.workingHours },
+    { icon: <MapPin className="size-5" />, label: t('contact.address'), value: t('site.address') },
+    { icon: <Clock className="size-5" />, label: t('contact.hours'), value: t('site.workingHours') },
   ]
 
   return (

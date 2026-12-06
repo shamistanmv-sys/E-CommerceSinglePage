@@ -12,9 +12,12 @@ public static class ValidationExtensions
             throw new ValidationException(result.Errors);
     }
 
+    /// <summary>
+    /// Validator rules carry a translation key as their error code (e.g. <c>Product.NameRequired</c>);
+    /// the API layer translates it. Placeholders such as <c>{MaxLength}</c> are filled by FluentValidation.
+    /// </summary>
     public static IRuleBuilderOptions<T, string?> ValidSlug<T>(this IRuleBuilder<T, string?> rule, int maxLength) =>
         rule
-            .MaximumLength(maxLength).WithMessage($"Slug maksimum {maxLength} simvol ola bilər.")
-            .Must(slug => slug is null || SlugGenerator.IsValid(slug))
-            .WithMessage("Slug yalnız kiçik latın hərfləri, rəqəmlər və tire (-) ola bilər.");
+            .MaximumLength(maxLength).WithErrorCode("Validation.SlugMaxLength")
+            .Must(slug => slug is null || SlugGenerator.IsValid(slug)).WithErrorCode("Validation.SlugFormat");
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import i18n from '@/i18n'
 import { RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
 import { AuthProvider } from '@/features/auth/AuthContext'
@@ -30,12 +31,27 @@ function ThemeSync() {
   return null
 }
 
+/**
+ * API responses (product/category texts, error messages) depend on the language sent in Accept-Language,
+ * so the cache is dropped and active queries refetch whenever the language changes.
+ */
+function LanguageSync() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const onChange = () => void queryClient.resetQueries()
+    i18n.on('languageChanged', onChange)
+    return () => i18n.off('languageChanged', onChange)
+  }, [queryClient])
+  return null
+}
+
 export default function App() {
   const [queryClient] = useState(createQueryClient)
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
+      <LanguageSync />
       <AuthProvider>
         <RouterProvider router={router} />
         <Toaster position="top-right" richColors closeButton />

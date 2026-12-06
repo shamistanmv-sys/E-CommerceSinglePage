@@ -40,12 +40,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
             // so database details never leak into upper layers.
             throw pg.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation =>
-                    new ConflictException("Bu məlumat artıq mövcuddur (unikal dəyər təkrarlanır)."),
-                PostgresErrorCodes.ForeignKeyViolation =>
-                    new ConflictException("Əməliyyat əlaqəli məlumatlar səbəbindən icra edilə bilmədi."),
-                PostgresErrorCodes.CheckViolation =>
-                    new ConflictException("Məlumat biznes qaydalarına uyğun deyil."),
+                PostgresErrorCodes.UniqueViolation => new ConflictException("Database.UniqueViolation"),
+                PostgresErrorCodes.ForeignKeyViolation => new ConflictException("Database.ForeignKeyViolation"),
+                PostgresErrorCodes.CheckViolation => new ConflictException("Database.CheckViolation"),
                 _ => ex
             };
         }

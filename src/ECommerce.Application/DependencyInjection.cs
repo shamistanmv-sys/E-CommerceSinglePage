@@ -1,8 +1,5 @@
-using ECommerce.Application.Catalog.Categories;
-using ECommerce.Application.Catalog.Products;
-using ECommerce.Application.Contact;
-using ECommerce.Application.Dashboard;
-using ECommerce.Application.Settings;
+using ECommerce.Application.Interfaces;
+using ECommerce.Application.Services;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,13 +12,13 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
 
-        // Catalog module
+        // Catalog
         services.AddScoped<ICategoryTreeProvider, CategoryTreeProvider>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IProductImageService, ProductImageService>();
 
-        // Contact module
+        // Contact
         services.AddScoped<IContactService, ContactService>();
 
         // Admin dashboard

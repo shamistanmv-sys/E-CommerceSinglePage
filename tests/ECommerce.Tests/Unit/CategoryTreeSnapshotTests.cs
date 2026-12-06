@@ -1,4 +1,4 @@
-using ECommerce.Application.Catalog.Categories;
+using ECommerce.Application.Models.Catalog;
 
 namespace ECommerce.Tests.Unit;
 

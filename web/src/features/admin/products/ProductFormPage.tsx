@@ -18,6 +18,8 @@ import type { AdminCategoryTree, AdminProduct, UpsertProductRequest } from '@/ty
 import NotFoundPage from '@/pages/NotFoundPage'
 import { adminApi, adminKeys, invalidateCatalog } from '../api'
 import { flattenCategories, indentLabel } from '../categories/categoryTree'
+import { TranslationSection } from '../TranslationSection'
+import { emptyToNull, hasAnyText, translationLanguages } from '../translations'
 import { ProductImagesManager } from './ProductImagesManager'
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -112,6 +114,20 @@ function ProductForm({ product, tree }: { product?: AdminProduct; tree: AdminCat
         .refine((v) => /^\d+$/.test(v), t('admin.validation.stock')),
       isActive: z.boolean(),
       isFeatured: z.boolean(),
+      translations: z.array(
+        z
+          .object({
+            language: z.string(),
+            name: z.string().max(200, max(200)),
+            shortDescription: z.string().max(500, max(500)),
+            description: z.string().max(10000, max(10000)),
+          })
+          // The name is required once any text of the language is filled in.
+          .refine((row) => !hasAnyText(row.shortDescription, row.description) || hasAnyText(row.name), {
+            path: ['name'],
+            message: required,
+          }),
+      ),
     })
     .refine((v) => v.discountPrice === '' || toNumber(v.discountPrice) < toNumber(v.price), {
       path: ['discountPrice'],
@@ -139,6 +155,15 @@ function ProductForm({ product, tree }: { product?: AdminProduct; tree: AdminCat
       stockQuantity: product ? String(product.stockQuantity) : '0',
       isActive: product?.isActive ?? true,
       isFeatured: product?.isFeatured ?? false,
+      translations: translationLanguages.map(({ code }) => {
+        const saved = product?.translations.find((tr) => tr.language === code)
+        return {
+          language: code,
+          name: saved?.name ?? '',
+          shortDescription: saved?.shortDescription ?? '',
+          description: saved?.description ?? '',
+        }
+      }),
     },
   })
 
@@ -155,6 +180,15 @@ function ProductForm({ product, tree }: { product?: AdminProduct; tree: AdminCat
       stockQuantity: Number(values.stockQuantity),
       isActive: values.isActive,
       isFeatured: values.isFeatured,
+      // A language with no text is left out (= no translation, the default-language text is shown).
+      translations: values.translations
+        .filter((tr) => hasAnyText(tr.name, tr.shortDescription, tr.description))
+        .map((tr) => ({
+          language: tr.language,
+          name: tr.name.trim(),
+          shortDescription: emptyToNull(tr.shortDescription),
+          description: emptyToNull(tr.description),
+        })),
     }
     try {
       if (product) {
@@ -220,6 +254,35 @@ function ProductForm({ product, tree }: { product?: AdminProduct; tree: AdminCat
             />
           </div>
         </Card>
+
+        {translationLanguages.length > 0 && (
+          <Card>
+            <CardHeader title={t('admin.translations.title')} />
+            <div className="space-y-4 p-5">
+              {translationLanguages.map((language, index) => (
+                <TranslationSection key={language.code} language={language}>
+                  <Input
+                    label={t('admin.products.name')}
+                    error={errors.translations?.[index]?.name?.message}
+                    {...register(`translations.${index}.name`)}
+                  />
+                  <Textarea
+                    label={t('admin.products.shortDescription')}
+                    rows={2}
+                    error={errors.translations?.[index]?.shortDescription?.message}
+                    {...register(`translations.${index}.shortDescription`)}
+                  />
+                  <Textarea
+                    label={t('admin.fields.description')}
+                    rows={6}
+                    error={errors.translations?.[index]?.description?.message}
+                    {...register(`translations.${index}.description`)}
+                  />
+                </TranslationSection>
+              ))}
+            </div>
+          </Card>
+        )}
 
         <Card>
           <CardHeader title={t('admin.products.sectionPricing')} />

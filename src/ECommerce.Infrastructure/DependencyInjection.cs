@@ -1,6 +1,8 @@
 using System.Text;
 using ECommerce.Application.Common.Abstractions;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Constants;
+using ECommerce.Application.Interfaces;
+using ECommerce.Infrastructure.Analytics;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using ECommerce.Infrastructure.Storage;
@@ -27,6 +29,12 @@ public static class DependencyInjection
 
         services.Configure<LocalStorageOptions>(configuration.GetSection(LocalStorageOptions.SectionName));
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+
+        // Product view counter: in-memory queue + batched background writer.
+        services.Configure<ProductViewOptions>(configuration.GetSection(ProductViewOptions.SectionName));
+        services.AddSingleton<ProductViewQueue>();
+        services.AddSingleton<IProductViewTracker, ProductViewTracker>();
+        services.AddHostedService<ProductViewFlushService>();
 
         return services;
     }

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <RootNamespace>ECommerce.Api</RootNamespace>
     <UserSecretsId>ecommerce-api-7f3c2a9e-5b1d-4e8a-9c6f-2d4b8e1a7c30</UserSecretsId>
+    <!-- Resources/SharedResource.resx holds the Azerbaijani texts; other languages are SharedResource.<culture>.resx. -->
+    <NeutralLanguage>az</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>

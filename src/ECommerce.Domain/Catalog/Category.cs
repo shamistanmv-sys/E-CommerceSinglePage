@@ -14,6 +14,7 @@ public sealed class Category : AuditableEntity
 
     private readonly List<Category> _children = [];
     private readonly List<Product> _products = [];
+    private readonly List<CategoryTranslation> _translations = [];
 
     private Category()
     {
@@ -37,6 +38,9 @@ public sealed class Category : AuditableEntity
     public IReadOnlyCollection<Category> Children => _children;
     public IReadOnlyCollection<Product> Products => _products;
 
+    /// <summary>Texts in additional languages (the default language lives in <see cref="Name"/> / <see cref="Description"/>).</summary>
+    public IReadOnlyCollection<CategoryTranslation> Translations => _translations;
+
     public void Update(string name, string slug, Guid? parentId, string? description, int sortOrder, bool isActive)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -57,4 +61,25 @@ public sealed class Category : AuditableEntity
     public void SetSortOrder(int sortOrder) => SortOrder = sortOrder;
 
     public void SetImage(string? imageKey) => ImageKey = imageKey;
+
+    /// <summary>Replaces the set of translations: existing languages are updated, missing ones removed, new ones added.</summary>
+    public void SetTranslations(IEnumerable<(string Language, string Name, string? Description)> translations)
+    {
+        var items = translations.ToList();
+        if (items.Any(t => string.IsNullOrWhiteSpace(t.Language) || string.IsNullOrWhiteSpace(t.Name)))
+            throw new DomainException("Translation language and name are required.", nameof(Translations));
+        if (items.Select(t => t.Language).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Count)
+            throw new DomainException("A language can be translated only once.", nameof(Translations));
+
+        _translations.RemoveAll(existing => items.All(t => !t.Language.Equals(existing.Language, StringComparison.OrdinalIgnoreCase)));
+
+        foreach (var (language, name, description) in items)
+        {
+            var existing = _translations.FirstOrDefault(t => t.Language.Equals(language, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+                _translations.Add(new CategoryTranslation(language.ToLowerInvariant(), name, description));
+            else
+                existing.Update(name, description);
+        }
+    }
 }

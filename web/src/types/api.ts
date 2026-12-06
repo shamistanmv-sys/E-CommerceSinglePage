@@ -105,6 +105,8 @@ export interface ProductListItem {
   isFeatured: boolean
   mainImageUrl: string | null
   category: CategoryRef
+  /** Unique visitors (by IP); refreshed in the background every few seconds. */
+  viewCount: number
 }
 
 export interface ProductDetails {
@@ -123,6 +125,7 @@ export interface ProductDetails {
   images: ProductImage[]
   category: CategoryRef
   breadcrumbs: Breadcrumb[]
+  viewCount: number
 }
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc'
@@ -174,6 +177,14 @@ export interface AdminCategory {
   childCount: number
   createdAt: string
   updatedAt: string
+  /** Texts in non-default languages (the default language is in name/description). */
+  translations: CategoryTranslation[]
+}
+
+export interface CategoryTranslation {
+  language: string
+  name: string
+  description: string | null
 }
 
 export interface UpsertCategoryRequest {
@@ -183,6 +194,8 @@ export interface UpsertCategoryRequest {
   parentId?: string | null
   sortOrder?: number | null
   isActive: boolean
+  /** Omit to keep the current translations; a list replaces them. */
+  translations?: CategoryTranslation[]
 }
 
 export interface SortOrderItem {
@@ -203,6 +216,7 @@ export interface AdminProductListItem {
   mainImageUrl: string | null
   category: CategoryRef
   updatedAt: string
+  viewCount: number
 }
 
 export interface AdminProduct {
@@ -221,6 +235,15 @@ export interface AdminProduct {
   images: ProductImage[]
   createdAt: string
   updatedAt: string
+  /** Texts in non-default languages (the default language is in name/descriptions). */
+  translations: ProductTranslation[]
+}
+
+export interface ProductTranslation {
+  language: string
+  name: string
+  shortDescription: string | null
+  description: string | null
 }
 
 export interface UpsertProductRequest {
@@ -235,6 +258,8 @@ export interface UpsertProductRequest {
   stockQuantity: number
   isActive: boolean
   isFeatured: boolean
+  /** Omit to keep the current translations; a list replaces them. */
+  translations?: ProductTranslation[]
 }
 
 export interface AdminProductQuery {
@@ -264,6 +289,7 @@ export interface Dashboard {
   featuredProducts: number
   outOfStockProducts: number
   lowStockProducts: number
+  lowStockThreshold: number
   totalCategories: number
   activeCategories: number
   unreadMessages: number

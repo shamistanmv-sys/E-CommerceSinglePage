@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using ECommerce.Application.Catalog.Categories;
-using ECommerce.Application.Catalog.Products;
+using ECommerce.Application.Dtos.Categories;
+using ECommerce.Application.Dtos.Products;
 using ECommerce.Application.Common.Models;
 
 namespace ECommerce.Tests.Integration;

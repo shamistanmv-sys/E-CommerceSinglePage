@@ -12,6 +12,7 @@ public sealed class Product : AuditableEntity
     public const int MaxImages = 10;
 
     private readonly List<ProductImage> _images = [];
+    private readonly List<ProductTranslation> _translations = [];
 
     private Product()
     {
@@ -36,10 +37,19 @@ public sealed class Product : AuditableEntity
     public bool IsActive { get; private set; }
     public bool IsFeatured { get; private set; }
 
+    /// <summary>
+    /// Number of unique visitors (by IP) who opened the product. Kept on the product row so lists read it
+    /// without counting; increased in batches by the view tracker, never by the entity itself.
+    /// </summary>
+    public int ViewCount { get; private set; }
+
     public Guid CategoryId { get; private set; }
     public Category? Category { get; private set; }
 
     public IReadOnlyCollection<ProductImage> Images => _images;
+
+    /// <summary>Texts in additional languages (the default language lives in Name / ShortDescription / Description).</summary>
+    public IReadOnlyCollection<ProductTranslation> Translations => _translations;
 
     /// <summary>The price the customer actually pays.</summary>
     public decimal EffectivePrice => DiscountPrice ?? Price;
@@ -86,6 +96,27 @@ public sealed class Product : AuditableEntity
     }
 
     public void MoveToCategory(Guid categoryId) => CategoryId = categoryId;
+
+    /// <summary>Replaces the set of translations: existing languages are updated, missing ones removed, new ones added.</summary>
+    public void SetTranslations(IEnumerable<(string Language, string Name, string? ShortDescription, string? Description)> translations)
+    {
+        var items = translations.ToList();
+        if (items.Any(t => string.IsNullOrWhiteSpace(t.Language) || string.IsNullOrWhiteSpace(t.Name)))
+            throw new DomainException("Translation language and name are required.", nameof(Translations));
+        if (items.Select(t => t.Language).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Count)
+            throw new DomainException("A language can be translated only once.", nameof(Translations));
+
+        _translations.RemoveAll(existing => items.All(t => !t.Language.Equals(existing.Language, StringComparison.OrdinalIgnoreCase)));
+
+        foreach (var (language, name, shortDescription, description) in items)
+        {
+            var existing = _translations.FirstOrDefault(t => t.Language.Equals(language, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+                _translations.Add(new ProductTranslation(language.ToLowerInvariant(), name, shortDescription, description));
+            else
+                existing.Update(name, shortDescription, description);
+        }
+    }
 
     public ProductImage AddImage(string storageKey, string? altText)
     {

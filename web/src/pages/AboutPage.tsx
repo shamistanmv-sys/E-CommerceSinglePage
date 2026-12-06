@@ -47,8 +47,8 @@ export default function AboutPage() {
             {[
               [t('contact.phone'), site.contact.phone],
               [t('contact.email'), site.contact.email],
-              [t('contact.address'), site.contact.address],
-              [t('contact.hours'), site.contact.workingHours],
+              [t('contact.address'), t('site.address')],
+              [t('contact.hours'), t('site.workingHours')],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-ink-400">{label}</dt>

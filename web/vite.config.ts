@@ -32,7 +32,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': { target: apiTarget, changeOrigin: true, secure: false },
+      // xfwd: pass the visitor IP in X-Forwarded-For (used by the view counter and rate limits).
+      '/api': { target: apiTarget, changeOrigin: true, secure: false, xfwd: true },
       '/uploads': { target: apiTarget, changeOrigin: true, secure: false },
     },
   },

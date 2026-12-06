@@ -1,7 +1,8 @@
 using ECommerce.Api.Infrastructure;
-using ECommerce.Application.Catalog.Categories;
-using ECommerce.Application.Catalog.Products;
 using ECommerce.Application.Common.Models;
+using ECommerce.Application.Dtos.Common;
+using ECommerce.Application.Dtos.Products;
+using ECommerce.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerce.Api.Controllers.Admin;

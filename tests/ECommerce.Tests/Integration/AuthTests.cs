@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Constants;
+using ECommerce.Application.Dtos.Auth;
 
 namespace ECommerce.Tests.Integration;
 

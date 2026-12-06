@@ -1,4 +1,4 @@
-using ECommerce.Application.Identity;
+using ECommerce.Application.Constants;
 using ECommerce.Domain.Catalog;
 using ECommerce.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
