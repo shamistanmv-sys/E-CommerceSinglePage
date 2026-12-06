@@ -51,8 +51,11 @@ public sealed class Product : AuditableEntity
     /// <summary>Texts in additional languages (the default language lives in Name / ShortDescription / Description).</summary>
     public IReadOnlyCollection<ProductTranslation> Translations => _translations;
 
-    /// <summary>The price the customer actually pays.</summary>
-    public decimal EffectivePrice => DiscountPrice ?? Price;
+    /// <summary>
+    /// The price the customer actually pays (DiscountPrice ?? Price). Stored, so price filters and
+    /// price sorting can use an index instead of computing COALESCE for every row.
+    /// </summary>
+    public decimal EffectivePrice { get; private set; }
 
     public void SetBasicInfo(string name, string slug, string sku, string? shortDescription, string? description)
     {
@@ -79,6 +82,7 @@ public sealed class Product : AuditableEntity
 
         Price = decimal.Round(price, 2);
         DiscountPrice = discountPrice.HasValue ? decimal.Round(discountPrice.Value, 2) : null;
+        EffectivePrice = DiscountPrice ?? Price;
     }
 
     public void SetStock(int quantity)

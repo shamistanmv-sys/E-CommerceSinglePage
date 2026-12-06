@@ -9,6 +9,13 @@ namespace ECommerce.Application.Services;
 internal sealed class CategoryTreeProvider(IApplicationDbContext db, IMemoryCache cache) : ICategoryTreeProvider
 {
     private const string CacheKey = "catalog:category-tree";
+    private const string CountsCacheKey = "catalog:active-product-counts";
+
+    /// <summary>
+    /// Upper bound of staleness for counts (other app instances, missed invalidations).
+    /// Short enough to be invisible to visitors, long enough that the GROUP BY runs rarely.
+    /// </summary>
+    private static readonly TimeSpan CountsTtl = TimeSpan.FromMinutes(2);
 
     public async Task<CategoryTreeSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
@@ -26,5 +33,26 @@ internal sealed class CategoryTreeProvider(IApplicationDbContext db, IMemoryCach
         return snapshot;
     }
 
-    public void Invalidate() => cache.Remove(CacheKey);
+    public async Task<IReadOnlyDictionary<Guid, int>> GetActiveProductCountsAsync(CancellationToken cancellationToken = default)
+    {
+        if (cache.TryGetValue(CountsCacheKey, out IReadOnlyDictionary<Guid, int>? cached) && cached is not null)
+            return cached;
+
+        var counts = await db.Products
+            .Where(p => p.IsActive)
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CategoryId, x => x.Count, cancellationToken);
+
+        cache.Set(CountsCacheKey, (IReadOnlyDictionary<Guid, int>)counts, CountsTtl);
+        return counts;
+    }
+
+    public void Invalidate()
+    {
+        cache.Remove(CacheKey);
+        cache.Remove(CountsCacheKey);
+    }
+
+    public void InvalidateProductCounts() => cache.Remove(CountsCacheKey);
 }

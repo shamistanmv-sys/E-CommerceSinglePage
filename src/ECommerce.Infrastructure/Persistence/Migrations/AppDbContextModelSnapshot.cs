@@ -20,6 +20,7 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ECommerce.Domain.Catalog.Category", b =>
@@ -107,6 +108,11 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("discount_price");
 
+                    b.Property<decimal>("EffectivePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("effective_price");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -158,12 +164,6 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_products");
 
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_products_category_id");
-
-                    b.HasIndex("CreatedAt")
-                        .HasDatabaseName("ix_products_created_at");
-
                     b.HasIndex("Sku")
                         .IsUnique()
                         .HasDatabaseName("ix_products_sku");
@@ -172,12 +172,33 @@ namespace ECommerce.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_products_slug");
 
-                    b.HasIndex("IsActive", "IsFeatured")
-                        .HasDatabaseName("ix_products_is_active_is_featured");
+                    b.HasIndex(new[] { "CategoryId", "CreatedAt", "Id" }, "ix_products_category_id_created_at")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_products_category_id_created_at");
+
+                    b.HasIndex(new[] { "CreatedAt", "Id" }, "ix_products_created_at")
+                        .IsDescending()
+                        .HasDatabaseName("ix_products_created_at");
+
+                    b.HasIndex(new[] { "EffectivePrice", "Id" }, "ix_products_effective_price")
+                        .HasDatabaseName("ix_products_effective_price");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "ix_products_featured")
+                        .IsDescending()
+                        .HasDatabaseName("ix_products_featured")
+                        .HasFilter("is_active AND is_featured");
+
+                    b.HasIndex(new[] { "Sku" }, "ix_products_sku_trgm")
+                        .HasDatabaseName("ix_products_sku_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Sku" }, "ix_products_sku_trgm"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Sku" }, "ix_products_sku_trgm"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("products", null, t =>
                         {
                             t.HasCheckConstraint("ck_products_discount_valid", "discount_price IS NULL OR (discount_price > 0 AND discount_price < price)");
+
+                            t.HasCheckConstraint("ck_products_effective_price", "effective_price = COALESCE(discount_price, price)");
 
                             t.HasCheckConstraint("ck_products_price_non_negative", "price >= 0");
 

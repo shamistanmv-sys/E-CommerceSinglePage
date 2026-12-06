@@ -50,8 +50,11 @@ public static class DependencyInjection
                     "Connection string 'ConnectionStrings:Default' is not configured. See docs/DEVELOPMENT.md.");
 
             options
-                .UseNpgsql(connectionString, npgsql =>
-                    npgsql.MigrationsHistoryTable("__ef_migrations_history"))
+                .UseNpgsql(connectionString, npgsql => npgsql
+                    .MigrationsHistoryTable("__ef_migrations_history")
+                    // Our collections are small and bounded (≤ 10 images, ≤ a few translations): one joined
+                    // query beats several round trips. Use AsSplitQuery() per query if a big collection appears.
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery))
                 .UseSnakeCaseNamingConvention();
         });
 

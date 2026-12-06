@@ -9,6 +9,7 @@ using ECommerce.Application.Constants;
 using ECommerce.Application.Dtos.Categories;
 using ECommerce.Application.Dtos.Products;
 using ECommerce.Application.Interfaces;
+using ECommerce.Application.Models.Catalog;
 using ECommerce.Domain.Catalog;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -51,15 +52,18 @@ internal sealed class ProductService(
         }
 
         var lang = language.Code;
-        var products = db.Products.AsNoTracking()
-            .Where(p => p.IsActive && categoryIds.Contains(p.CategoryId));
+        var products = db.Products.AsNoTracking().Where(p => p.IsActive);
+
+        // Every category visible = no category condition at all (cheaper than "category_id = ANY(all ids)").
+        if (categoryIds.Count < tree.All.Count)
+            products = products.Where(p => categoryIds.Contains(p.CategoryId));
 
         products = ApplySearch(products, query.Q);
 
         if (query.MinPrice.HasValue)
-            products = products.Where(p => (p.DiscountPrice ?? p.Price) >= query.MinPrice.Value);
+            products = products.Where(p => p.EffectivePrice >= query.MinPrice.Value);
         if (query.MaxPrice.HasValue)
-            products = products.Where(p => (p.DiscountPrice ?? p.Price) <= query.MaxPrice.Value);
+            products = products.Where(p => p.EffectivePrice <= query.MaxPrice.Value);
         if (query.InStock == true)
             products = products.Where(p => p.StockQuantity > 0);
         if (query.OnSale == true)
@@ -69,7 +73,7 @@ internal sealed class ProductService(
             .Select(RowProjection(lang))
             .ToPagedResultAsync(query.Page, query.PageSize, cancellationToken);
 
-        return page.Map(ToListItem);
+        return page.Map(r => ToListItem(r, tree, lang));
     }
 
     public async Task<IReadOnlyList<ProductListItemDto>> GetFeaturedAsync(int take, CancellationToken cancellationToken)
@@ -78,21 +82,27 @@ internal sealed class ProductService(
         var tree = await treeProvider.GetAsync(cancellationToken);
         var visibleIds = tree.GetVisibleIds();
 
-        var rows = await db.Products.AsNoTracking()
-            .Where(p => p.IsActive && p.IsFeatured && visibleIds.Contains(p.CategoryId))
+        // Matches the partial index ix_products_featured (is_active AND is_featured, created_at DESC).
+        var products = db.Products.AsNoTracking().Where(p => p.IsActive && p.IsFeatured);
+        if (visibleIds.Count < tree.All.Count)
+            products = products.Where(p => visibleIds.Contains(p.CategoryId));
+
+        var lang = language.Code;
+        var rows = await products
             .OrderByDescending(p => p.CreatedAt)
             .Take(take)
-            .Select(RowProjection(language.Code))
+            .Select(RowProjection(lang))
             .ToListAsync(cancellationToken);
 
-        return rows.Select(ToListItem).ToList();
+        return rows.Select(r => ToListItem(r, tree, lang)).ToList();
     }
 
     public async Task<ProductDetailsDto> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken)
     {
+        // The category comes from the cached tree, so it is not joined here. Images (≤ 10) and translations
+        // (≤ languages) are small, so one query is cheaper than split queries (see QuerySplittingBehavior).
         var product = await db.Products.AsNoTracking()
             .Include(p => p.Images)
-            .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Slug == slug && p.IsActive, cancellationToken);
 
         var tree = await treeProvider.GetAsync(cancellationToken);
@@ -126,10 +136,10 @@ internal sealed class ProductService(
     {
         await adminQueryValidator.EnsureValidAsync(query, cancellationToken);
         var products = db.Products.AsNoTracking();
+        var tree = await treeProvider.GetAsync(cancellationToken); // cached; also gives the category names
 
         if (query.CategoryId.HasValue)
         {
-            var tree = await treeProvider.GetAsync(cancellationToken);
             var ids = tree.GetSubtreeIds(query.CategoryId.Value, activeOnly: false);
             products = products.Where(p => ids.Contains(p.CategoryId));
         }
@@ -154,7 +164,7 @@ internal sealed class ProductService(
 
         return page.Map(r => new AdminProductListItemDto(
             r.Id, r.Name, r.Slug, r.Sku, r.Price, r.DiscountPrice, r.StockQuantity, r.IsActive, r.IsFeatured,
-            ImageUrl(r.MainImageKey), new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug), r.UpdatedAt,
+            ImageUrl(r.MainImageKey), CategoryRef(tree, r.CategoryId, lang), r.UpdatedAt,
             r.ViewCount));
     }
 
@@ -181,6 +191,7 @@ internal sealed class ProductService(
 
         db.Products.Add(product);
         await db.SaveChangesAsync(cancellationToken);
+        treeProvider.InvalidateProductCounts();
 
         return ToAdminDto(product);
     }
@@ -202,8 +213,11 @@ internal sealed class ProductService(
             ? product.Slug // keep existing URLs stable when nothing relevant changed
             : await ResolveSlugAsync(request, excludeId: id, cancellationToken);
 
+        var countsChange = product.IsActive != request.IsActive || product.CategoryId != request.CategoryId;
         Apply(product, request, slug);
         await db.SaveChangesAsync(cancellationToken);
+        if (countsChange)
+            treeProvider.InvalidateProductCounts();
 
         return ToAdminDto(product);
     }
@@ -219,6 +233,7 @@ internal sealed class ProductService(
 
         db.Products.Remove(product);
         await db.SaveChangesAsync(cancellationToken);
+        treeProvider.InvalidateProductCounts();
 
         // Files are removed only after the database change succeeded.
         foreach (var key in imageKeys)
@@ -260,39 +275,53 @@ internal sealed class ProductService(
             Product.SlugMaxLength,
             slug => db.Products.AnyAsync(p => p.Slug == slug && p.Id != excludeId, cancellationToken));
 
-    private static IQueryable<Product> ApplySearch(IQueryable<Product> products, string? q)
+    /// <summary>
+    /// Every word must match the name (any language) or the SKU, case-insensitively.
+    /// Written as "id IN (name matches ∪ translation matches ∪ SKU matches)" instead of one OR with EXISTS:
+    /// each branch can then use its own trigram index (lower(name), product_translations lower(name), sku);
+    /// an OR mixed with a correlated EXISTS forces PostgreSQL to scan the whole products table.
+    /// </summary>
+    private IQueryable<Product> ApplySearch(IQueryable<Product> products, string? q)
     {
         if (string.IsNullOrWhiteSpace(q))
             return products;
 
-        // Every word must match the name (in any language) or the SKU (case-insensitive, provider-neutral translation).
         foreach (var term in q.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(5))
         {
             var lower = term.ToLowerInvariant();
             var upper = term.ToUpperInvariant();
-            products = products.Where(p =>
-                p.Name.ToLower().Contains(lower)
-                || p.Translations.Any(t => t.Name.ToLower().Contains(lower))
-                || p.Sku.Contains(upper));
+
+            var matchingIds = db.Products.Where(x => x.Name.ToLower().Contains(lower)).Select(x => x.Id)
+                .Union(db.Products.SelectMany(x => x.Translations.Where(t => t.Name.ToLower().Contains(lower)), (x, _) => x.Id))
+                .Union(db.Products.Where(x => x.Sku.Contains(upper)).Select(x => x.Id));
+
+            products = products.Where(p => matchingIds.Contains(p.Id));
         }
 
         return products;
     }
 
-    private static IQueryable<Product> ApplySort(IQueryable<Product> products, string? sort, string lang) => sort switch
+    private IQueryable<Product> ApplySort(IQueryable<Product> products, string? sort, string lang) => sort switch
     {
-        ProductSort.PriceAsc => products.OrderBy(p => p.DiscountPrice ?? p.Price).ThenBy(p => p.Id),
-        ProductSort.PriceDesc => products.OrderByDescending(p => p.DiscountPrice ?? p.Price).ThenBy(p => p.Id),
+        ProductSort.PriceAsc => products.OrderBy(p => p.EffectivePrice).ThenBy(p => p.Id),
+        ProductSort.PriceDesc => products.OrderByDescending(p => p.EffectivePrice).ThenBy(p => p.Id),
         ProductSort.NameAsc => products.OrderBy(LocalizedName(lang)).ThenBy(p => p.Id),
         ProductSort.NameDesc => products.OrderByDescending(LocalizedName(lang)).ThenBy(p => p.Id),
         _ => products.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id),
     };
 
-    /// <summary>Name in <paramref name="lang"/>, falling back to the default-language name (translated to SQL).</summary>
-    private static Expression<Func<Product, string>> LocalizedName(string lang) =>
-        p => p.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Name;
+    /// <summary>
+    /// The default language has no translation rows (its texts are in the main columns), so for it the
+    /// per-row translation lookups are skipped entirely.
+    /// </summary>
+    private bool IsDefault(string lang) => string.Equals(lang, language.DefaultCode, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Flat SQL projection; URLs are built in memory afterwards.</summary>
+    /// <summary>Name in <paramref name="lang"/>, falling back to the default-language name (translated to SQL).</summary>
+    private Expression<Func<Product, string>> LocalizedName(string lang) => IsDefault(lang)
+        ? p => p.Name
+        : p => p.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Name;
+
+    /// <summary>Flat SQL projection; URLs and category names (from the cached tree) are added in memory.</summary>
     private sealed record ProductRow(
         Guid Id,
         string Name,
@@ -305,35 +334,39 @@ internal sealed class ProductService(
         bool IsActive,
         bool IsFeatured,
         Guid CategoryId,
-        string CategoryName,
-        string CategorySlug,
         string? MainImageKey,
         DateTimeOffset UpdatedAt,
         int ViewCount);
 
     /// <summary>Texts are taken in <paramref name="lang"/> with fallback to the default language.</summary>
-    private static Expression<Func<Product, ProductRow>> RowProjection(string lang) => p => new ProductRow(
-        p.Id,
-        p.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Name,
-        p.Slug,
-        p.Sku,
-        p.Translations.Where(t => t.Language == lang).Select(t => t.ShortDescription).FirstOrDefault() ?? p.ShortDescription,
-        p.Price,
-        p.DiscountPrice,
-        p.StockQuantity,
-        p.IsActive,
-        p.IsFeatured,
-        p.CategoryId,
-        p.Category!.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Category.Name,
-        p.Category.Slug,
-        p.Images.Where(i => i.IsMain).Select(i => i.StorageKey).FirstOrDefault(),
-        p.UpdatedAt,
-        p.ViewCount);
+    private Expression<Func<Product, ProductRow>> RowProjection(string lang) => IsDefault(lang)
+        ? p => new ProductRow(
+            p.Id, p.Name, p.Slug, p.Sku, p.ShortDescription, p.Price, p.DiscountPrice, p.StockQuantity,
+            p.IsActive, p.IsFeatured, p.CategoryId,
+            p.Images.Where(i => i.IsMain).Select(i => i.StorageKey).FirstOrDefault(),
+            p.UpdatedAt, p.ViewCount)
+        : p => new ProductRow(
+            p.Id,
+            p.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Name,
+            p.Slug,
+            p.Sku,
+            p.Translations.Where(t => t.Language == lang).Select(t => t.ShortDescription).FirstOrDefault() ?? p.ShortDescription,
+            p.Price, p.DiscountPrice, p.StockQuantity, p.IsActive, p.IsFeatured, p.CategoryId,
+            p.Images.Where(i => i.IsMain).Select(i => i.StorageKey).FirstOrDefault(),
+            p.UpdatedAt, p.ViewCount);
 
-    private ProductListItemDto ToListItem(ProductRow r) => new(
+    private CategoryRefDto CategoryRef(CategoryTreeSnapshot tree, Guid categoryId, string lang)
+    {
+        var node = tree.Find(categoryId);
+        return node is null
+            ? new CategoryRefDto(categoryId, string.Empty, string.Empty)
+            : new CategoryRefDto(node.Id, node.NameIn(lang), node.Slug);
+    }
+
+    private ProductListItemDto ToListItem(ProductRow r, CategoryTreeSnapshot tree, string lang) => new(
         r.Id, r.Name, r.Slug, r.Sku, r.ShortDescription, r.Price, r.DiscountPrice, Currency,
         r.StockQuantity > 0, r.IsFeatured, ImageUrl(r.MainImageKey),
-        new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug), r.ViewCount);
+        CategoryRef(tree, r.CategoryId, lang), r.ViewCount);
 
     private AdminProductDto ToAdminDto(Product p) => new(
         p.Id, p.Name, p.Slug, p.Sku, p.CategoryId, p.ShortDescription, p.Description, p.Price, p.DiscountPrice,

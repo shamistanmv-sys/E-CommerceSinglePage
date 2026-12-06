@@ -93,6 +93,11 @@ refaktorinq lazım olur. Tələblər bunu açıq şəkildə qadağan edir ("temp
    lokal olaraq `dotnet user-secrets`, serverdə environment variable.
 8. **DB-yə xas kod yalnız Infrastructure-dadır.** `UseNpgsql(...)` və provider-ə xas konfiqurasiya bir
    yerdə qeydiyyatdan keçir. Application və Domain PostgreSQL haqqında heç nə bilmir.
+9. **Sorğular həcm böyüyəndə də sürətli qalmalıdır.** Hər siyahı sorğusu bir indeksə uyğun yazılır
+   (DATABASE.md §5). Az dəyişən məlumat (kateqoriya ağacı, kateqoriya üzrə məhsul sayları) yaddaşda
+   keşlənir və dəyişəndə sıfırlanır. `COUNT(*)` yalnız həqiqətən lazım olanda işləyir. Kiçik, həcmi
+   məhdud kolleksiyalar (şəkillər, tərcümələr) bir sorğuda yüklənir (`QuerySplittingBehavior.SingleQuery`).
+   Yeni sorğu əlavə edəndə onun `EXPLAIN`-i böyük test məlumatı üzərində yoxlanılır (DATABASE.md §5.1).
 
 ## 4. Backend texnologiyaları (paketlər)
 
