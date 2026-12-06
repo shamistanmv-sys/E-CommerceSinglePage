@@ -69,9 +69,12 @@ internal sealed class ProductService(
         if (query.OnSale == true)
             products = products.Where(p => p.DiscountPrice != null);
 
+        // A broad search word can match a big part of the catalog: count it only up to the limit ("1000+").
+        int? countLimit = string.IsNullOrWhiteSpace(query.Q) ? null : catalogOptions.Value.SearchCountLimit;
+
         var page = await ApplySort(products, query.Sort, lang)
             .Select(RowProjection(lang))
-            .ToPagedResultAsync(query.Page, query.PageSize, cancellationToken);
+            .ToPagedResultAsync(products.Select(p => p.Id), query.Page, query.PageSize, cancellationToken, countLimit);
 
         return page.Map(r => ToListItem(r, tree, lang));
     }
@@ -160,7 +163,7 @@ internal sealed class ProductService(
         var lang = language.DefaultCode;
         var page = await ApplySort(products, query.Sort, lang)
             .Select(RowProjection(lang))
-            .ToPagedResultAsync(query.Page, query.PageSize, cancellationToken);
+            .ToPagedResultAsync(products.Select(p => p.Id), query.Page, query.PageSize, cancellationToken);
 
         return page.Map(r => new AdminProductListItemDto(
             r.Id, r.Name, r.Slug, r.Sku, r.Price, r.DiscountPrice, r.StockQuantity, r.IsActive, r.IsFeatured,

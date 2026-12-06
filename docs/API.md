@@ -25,9 +25,13 @@
   "page": 1,
   "pageSize": 12,
   "totalCount": 57,
-  "totalPages": 5
+  "totalPages": 5,
+  "isTotalCapped": false
 }
 ```
+
+`isTotalCapped: true` — server saymanı limitdə dayandırıb, real say `totalCount`-dan çoxdur (UI "1000+"
+göstərir). Hazırda yalnız public axtarışda (`q`) istifadə olunur; limit `Catalog:SearchCountLimit` (1000).
 
 ### Xəta cavabları — RFC 7807 ProblemDetails
 

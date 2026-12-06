@@ -36,6 +36,12 @@ export const formatDateTime = (iso: string) =>
 export const formatCompact = (value: number) =>
   formatter('compact', (l) => new Intl.NumberFormat(l, { notation: 'compact', maximumFractionDigits: 1 })).format(value)
 
+/** Result total for texts: "57", or "1000+" when the server stopped counting at its limit. */
+export function formatTotal(page: { totalCount: number; isTotalCapped?: boolean }): string {
+  const number = formatter('integer', (l) => new Intl.NumberFormat(l, { maximumFractionDigits: 0 })).format(page.totalCount)
+  return page.isTotalCapped ? `${number}+` : number
+}
+
 export function discountPercent(price: number, discountPrice: number | null): number | null {
   if (discountPrice == null || discountPrice >= price) return null
   return Math.round((1 - discountPrice / price) * 100)

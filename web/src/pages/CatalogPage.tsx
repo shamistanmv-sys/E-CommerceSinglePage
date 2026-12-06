@@ -15,6 +15,7 @@ import { catalogApi, catalogKeys, useCategoryTree } from '@/features/catalog/api
 import { getErrorStatus } from '@/services/apiClient'
 import type { CategoryTree, ProductQuery, ProductSort } from '@/types/api'
 import { cn } from '@/utils/cn'
+import { formatTotal } from '@/utils/format'
 import NotFoundPage from './NotFoundPage'
 
 const PAGE_SIZE = 12
@@ -151,7 +152,7 @@ export default function CatalogPage() {
                 )}
               </Button>
               <p className="text-sm text-ink-500" aria-live="polite">
-                {products.data && t('catalog.resultCount', { count: products.data.totalCount })}
+                {products.data && t('catalog.resultCount', { count: products.data.totalCount, total: formatTotal(products.data) })}
               </p>
             </div>
             <Select
@@ -235,7 +236,7 @@ export default function CatalogPage() {
         title={t('catalog.filters')}
         footer={
           <Button className="w-full" onClick={() => setFiltersOpen(false)}>
-            {products.data ? t('catalog.showResults', { count: products.data.totalCount }) : t('common.close')}
+            {products.data ? t('catalog.showResults', { count: products.data.totalCount, total: formatTotal(products.data) }) : t('common.close')}
           </Button>
         }
       >

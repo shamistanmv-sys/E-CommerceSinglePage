@@ -157,7 +157,8 @@ Silinmiş (lazımsız) indekslər: `(category_id)` (kompozit indeksin sol hissə
 |---|---|---|
 | Axtarış | `ad LIKE OR EXISTS(tərcümə) OR sku LIKE` → PostgreSQL bütün cədvəli skan edir | `id IN (ad uyğunları ∪ tərcümə uyğunları ∪ SKU uyğunları)`: hər hissə öz trigram indeksi ilə |
 | Qiymət filtri / sıralama | `COALESCE(discount_price, price)` indeksə düşmür | saxlanan `effective_price` sütunu + indeks |
-| Səhifələmə | hər səhifədə ayrıca `COUNT(*)` | əvvəl səhifə oxunur; səhifə dolmayıbsa cəm `COUNT` olmadan hesablanır |
+| Səhifələmə | hər səhifədə ayrıca `COUNT(*)`, sıralama və proyeksiya ilə birgə | əvvəl səhifə oxunur; səhifə dolmayıbsa cəm `COUNT` olmadan hesablanır; lazım olanda say sıralamasız, yalnız `id` üzərində |
+| Geniş axtarış ("drel") | bütün uyğunları dəqiq saymaq | say `Catalog:SearchCountLimit` (1000) yerində dayanır: `count(*) FROM (… LIMIT 1001)`, UI "1000+" göstərir |
 | Siyahı proyeksiyası | hər sətir üçün kateqoriya JOIN-i + tərcümə alt sorğuları | kateqoriya adı keşlənmiş ağacdan; əsas dildə (az) tərcümə alt sorğusu ümumiyyətlə yoxdur |
 | Kateqoriya ağacı | hər sorğuda bütün məhsullar üzrə `GROUP BY` | aktiv məhsul sayları 2 dəq. keşlənir, məhsul yaradılanda/silinəndə/kateqoriyası və ya statusu dəyişəndə sıfırlanır |
 | Dashboard | 5 ayrı `COUNT` (5 skan) | bir keçid: `count(*) FILTER (WHERE ...)` |
