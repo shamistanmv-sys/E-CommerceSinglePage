@@ -12,4 +12,5 @@ public sealed record ProductListItemDto(
     bool InStock,
     bool IsFeatured,
     string? MainImageUrl,
-    CategoryRefDto Category);
+    CategoryRefDto Category,
+    int ViewCount);

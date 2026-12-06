@@ -17,4 +17,5 @@ public sealed record ProductDetailsDto(
     bool IsFeatured,
     IReadOnlyList<ProductImageDto> Images,
     CategoryRefDto Category,
-    IReadOnlyList<BreadcrumbDto> Breadcrumbs);
+    IReadOnlyList<BreadcrumbDto> Breadcrumbs,
+    int ViewCount);

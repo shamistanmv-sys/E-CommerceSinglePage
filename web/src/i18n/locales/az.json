@@ -132,7 +132,8 @@
     "related": "Oxşar məhsullar",
     "previousImage": "Əvvəlki şəkil",
     "nextImage": "Növbəti şəkil",
-    "showImage": "{{number}}-ci şəkli göstər"
+    "showImage": "{{number}}-ci şəkli göstər",
+    "views": "{{count}} baxış"
   },
   "about": {
     "metaDescription": "{{name}} haqqında: alətlər, elektrik avadanlıqları və xırdavat məhsulları.",
@@ -333,7 +334,8 @@
       "updated": "Məhsul yeniləndi.",
       "deleted": "Məhsul silindi.",
       "deleteTitle": "Məhsul silinsin?",
-      "deleteText": "\"{{name}}\" və bütün şəkilləri birdəfəlik silinəcək."
+      "deleteText": "\"{{name}}\" və bütün şəkilləri birdəfəlik silinəcək.",
+      "views": "Baxış"
     },
     "images": {
       "title": "Şəkillər",

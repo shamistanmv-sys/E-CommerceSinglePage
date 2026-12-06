@@ -6,6 +6,7 @@ import type { ProductListItem } from '@/types/api'
 import { cn } from '@/utils/cn'
 import { discountPercent } from '@/utils/format'
 import { Price } from './Price'
+import { ViewCount } from './ViewCount'
 
 export function ProductCard({ product }: { product: ProductListItem }) {
   const { t } = useTranslation()
@@ -39,6 +40,10 @@ export function ProductCard({ product }: { product: ProductListItem }) {
             </span>
           )}
         </div>
+        <ViewCount
+          count={product.viewCount}
+          className="absolute right-2 bottom-2 rounded-md bg-ink-900/60 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm"
+        />
       </div>
       <div className="flex flex-1 flex-col p-4">
         <p className="text-xs font-medium tracking-wide text-ink-500 uppercase">{product.category.name}</p>

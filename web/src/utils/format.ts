@@ -32,6 +32,10 @@ export const formatDateTime = (iso: string) =>
     (l) => new Intl.DateTimeFormat(l, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
   ).format(new Date(iso))
 
+/** Short counter for badges: 950, 1,2K, 3,4M (locale aware). */
+export const formatCompact = (value: number) =>
+  formatter('compact', (l) => new Intl.NumberFormat(l, { notation: 'compact', maximumFractionDigits: 1 })).format(value)
+
 export function discountPercent(price: number, discountPrice: number | null): number | null {
   if (discountPrice == null || discountPrice >= price) return null
   return Math.round((1 - discountPrice / price) * 100)

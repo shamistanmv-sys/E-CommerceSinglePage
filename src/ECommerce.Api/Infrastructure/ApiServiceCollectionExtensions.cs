@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using ECommerce.Api.Localization;
 using ECommerce.Application.Common.Options;
 using ECommerce.Application.Interfaces;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,7 @@ internal static class ApiServiceCollectionExtensions
     public const string CorsPolicy = "Frontend";
     public const string LoginRateLimit = "login";
     public const string ContactRateLimit = "contact";
+    public const string ViewRateLimit = "views";
 
     public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
     {
@@ -50,6 +52,7 @@ internal static class ApiServiceCollectionExtensions
         });
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
+        AddForwardedHeaders(services, configuration);
         AddCors(services, configuration);
         AddRateLimiting(services);
         AddSwagger(services);
@@ -82,6 +85,24 @@ internal static class ApiServiceCollectionExtensions
                 // Only the header: no query string / cookie switching for an API.
                 options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
             });
+    }
+
+    /// <summary>
+    /// Behind a reverse proxy (nginx, the Vite dev server) the connection comes from the proxy, so the real
+    /// visitor IP (view counter, rate limits) is read from X-Forwarded-For — but only when sent by a trusted proxy:
+    /// loopback by default, plus the addresses in "ReverseProxy:KnownProxies".
+    /// </summary>
+    private static void AddForwardedHeaders(IServiceCollection services, IConfiguration configuration)
+    {
+        var knownProxies = configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+            foreach (var proxy in knownProxies)
+                if (System.Net.IPAddress.TryParse(proxy, out var address))
+                    options.KnownProxies.Add(address);
+        });
     }
 
     private static void AddCors(IServiceCollection services, IConfiguration configuration)
@@ -123,6 +144,11 @@ internal static class ApiServiceCollectionExtensions
             options.AddPolicy(ContactRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
+
+            // A person opens far fewer product pages than this; scripts hammering the endpoint get 429.
+            options.AddPolicy(ViewRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
         });
     }
 

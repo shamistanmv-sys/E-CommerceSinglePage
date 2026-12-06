@@ -1,7 +1,9 @@
 using ECommerce.Application.Common.Models;
 using ECommerce.Application.Dtos.Products;
 using ECommerce.Application.Interfaces;
+using ECommerce.Api.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ECommerce.Api.Controllers;
 
@@ -30,4 +32,21 @@ public sealed class ProductsController(IProductService products) : ControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<ProductDetailsDto> GetBySlug(string slug, CancellationToken cancellationToken) =>
         products.GetPublicBySlugAsync(slug, cancellationToken);
+
+    /// <summary>Counts a view of the product (once per visitor IP). Called by the product page.</summary>
+    /// <remarks>
+    /// Separate from GET so the read stays fast and cacheable. Always answers 202 immediately:
+    /// the view is queued and written in the background.
+    /// </remarks>
+    [HttpPost("{id:guid}/views")]
+    [EnableRateLimiting(ApiServiceCollectionExtensions.ViewRateLimit)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public IActionResult RegisterView(Guid id, [FromServices] IProductViewTracker viewTracker)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress;
+        if (ip is not null && !BotDetector.IsBot(Request.Headers.UserAgent))
+            viewTracker.Track(id, ip);
+
+        return Accepted();
+    }
 }

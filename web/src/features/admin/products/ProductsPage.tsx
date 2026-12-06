@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ImageOff, Package, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
+import { ViewCount } from '@/components/catalog/ViewCount'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -204,6 +205,7 @@ export default function ProductsPage() {
                   <th className="hidden px-3 py-3 md:table-cell">{t('admin.products.category')}</th>
                   <th className="px-3 py-3 text-right">{t('admin.products.price')}</th>
                   <th className="hidden px-3 py-3 text-right sm:table-cell">{t('admin.products.stock')}</th>
+                  <th className="hidden px-3 py-3 text-right lg:table-cell">{t('admin.products.views')}</th>
                   <th className="hidden px-3 py-3 lg:table-cell">{t('admin.products.status')}</th>
                   <th className="px-5 py-3">
                     <span className="sr-only">{t('admin.products.actions')}</span>
@@ -289,6 +291,9 @@ function ProductRow({ product, onDelete }: { product: AdminProductListItem; onDe
         >
           {product.stockQuantity}
         </span>
+      </td>
+      <td className="hidden px-3 py-3 text-right text-ink-500 lg:table-cell">
+        <ViewCount count={product.viewCount} />
       </td>
       <td className="hidden px-3 py-3 lg:table-cell">
         <Badge tone={product.isActive ? 'success' : 'neutral'}>

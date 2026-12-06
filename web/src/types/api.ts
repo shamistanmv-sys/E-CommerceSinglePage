@@ -105,6 +105,8 @@ export interface ProductListItem {
   isFeatured: boolean
   mainImageUrl: string | null
   category: CategoryRef
+  /** Unique visitors (by IP); refreshed in the background every few seconds. */
+  viewCount: number
 }
 
 export interface ProductDetails {
@@ -123,6 +125,7 @@ export interface ProductDetails {
   images: ProductImage[]
   category: CategoryRef
   breadcrumbs: Breadcrumb[]
+  viewCount: number
 }
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc'
@@ -213,6 +216,7 @@ export interface AdminProductListItem {
   mainImageUrl: string | null
   category: CategoryRef
   updatedAt: string
+  viewCount: number
 }
 
 export interface AdminProduct {

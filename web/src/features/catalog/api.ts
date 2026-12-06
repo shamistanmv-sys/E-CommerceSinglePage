@@ -29,6 +29,17 @@ export const catalogApi = {
   featured: (take: number) => data(apiClient.get<ProductListItem[]>('/products/featured', { params: { take } })),
   product: (slug: string) => data(apiClient.get<ProductDetails>(`/products/${encodeURIComponent(slug)}`)),
   sendContactMessage: (request: CreateContactMessageRequest) => apiClient.post<void>('/contact', request),
+  /** Fire-and-forget: the API answers 202 immediately; a failed count must never disturb the page. */
+  registerView: (productId: string) => apiClient.post(`/products/${productId}/views`).catch(() => undefined),
+}
+
+/** Products already counted in this browser tab session: no repeated requests when navigating back and forth. */
+const viewedThisSession = new Set<string>()
+
+export function registerProductView(productId: string) {
+  if (viewedThisSession.has(productId)) return
+  viewedThisSession.add(productId)
+  void catalogApi.registerView(productId)
 }
 
 /** The category tree is small and changes rarely: shared by the header, footer, home and catalog. */

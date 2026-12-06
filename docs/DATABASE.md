@@ -150,6 +150,21 @@ product_translations(product_id FK → products ON DELETE CASCADE, language varc
   yalnız dəstəklənən, default olmayan dilləri qəbul edir. Yeni dil üçün migration lazım deyil.
 - Slug dil-neytraldır (hər dil üçün ayrı slug yoxdur) — gələcəkdə lazım olsa `slug` sütunu əlavə olunur.
 
+## 6.1 Baxış sayğacı
+
+Migration: `AddProductViews`.
+
+```
+products.view_count int NOT NULL DEFAULT 0        -- hazır say (oxuma üçün, COUNT yoxdur)
+
+product_views(product_id FK → products ON DELETE CASCADE, visitor_hash bytea(32), created_at,
+              PK(product_id, visitor_hash))        -- unikallıq qaydası: bir IP = bir baxış
+```
+
+- `view_count` yalnız fon xidmətinin SQL-i ilə artırılır (EF məhsulu yeniləyəndə bu sütunu yazmır).
+- `product_views` məhsul × unikal ziyarətçi qədər böyüyür; PK həm unikallıq, həm də indeksdir.
+  Çox böyüyərsə köhnə sətirləri silmək olar (say `products`-də qalır), amma onda həmin IP-lər yenidən sayılar.
+
 ## 7. Migrations və seed
 
 - Migration-lar: `src/ECommerce.Infrastructure/Persistence/Migrations`.

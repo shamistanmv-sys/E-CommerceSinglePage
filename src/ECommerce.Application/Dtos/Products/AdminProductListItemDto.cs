@@ -12,4 +12,5 @@ public sealed record AdminProductListItemDto(
     bool IsFeatured,
     string? MainImageUrl,
     CategoryRefDto Category,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    int ViewCount);

@@ -132,7 +132,8 @@
     "related": "Similar products",
     "previousImage": "Previous image",
     "nextImage": "Next image",
-    "showImage": "Show image {{number}}"
+    "showImage": "Show image {{number}}",
+    "views": "{{count}} views"
   },
   "about": {
     "metaDescription": "About {{name}}: tools, electrical equipment and hardware.",
@@ -333,7 +334,8 @@
       "updated": "Product updated.",
       "deleted": "Product deleted.",
       "deleteTitle": "Delete product?",
-      "deleteText": "\"{{name}}\" and all its images will be deleted permanently."
+      "deleteText": "\"{{name}}\" and all its images will be deleted permanently.",
+      "views": "Views"
     },
     "images": {
       "title": "Images",

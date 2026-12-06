@@ -238,6 +238,39 @@ ad yalnız tooltip və ekran oxuyucu üçündür).
 
 Migration lazım deyil — tərcümə cədvəlləri istənilən sayda dili saxlayır.
 
+### Məhsul baxış sayğacı
+
+Məhsul kartında və səhifəsində göz ikonu + baxış sayı. **Eyni IP sayı ikinci dəfə artırmır.**
+
+```
+Məhsul səhifəsi açılır
+  → POST /api/products/{id}/views        (cavab dərhal 202, DB gözlənilmir)
+  → ProductViewTracker: IP → HMAC-SHA256 hash; son 6 saatda görülübsə — dayan
+  → yaddaşdakı növbə (bounded Channel, 10 000)
+  → ProductViewFlushService (fon, 5 saniyədən bir, 500-lük paketlər, BİR SQL):
+       INSERT INTO product_views ... ON CONFLICT DO NOTHING
+       UPDATE products SET view_count = view_count + <yalnız yeni sətirlər>
+```
+
+Performans qərarları (sayt böyüyəndə çökməsin, ləngiməsin):
+- **Oxuma pulsuzdur:** say `products.view_count` sütunundadır — siyahılarda `COUNT`/`JOIN` yoxdur.
+- **Yazma sorğunu ləngitmir:** endpoint DB-yə toxunmur, yalnız növbəyə yazır (~ms).
+- **DB yükü paketlənir:** minlərlə baxış = bir neçə SQL; `view_count` atomik artırılır (yarış yoxdur).
+- **Yaddaş məhduddur:** növbə dolarsa yeni baxışlar atılır (sayt yox, sayğac "itirir");
+  "son görülənlər" keşi ölçü limitlidir (100 000).
+- **Sayğac saytı sala bilməz:** flush xətası yalnız log-a yazılır.
+- **Qoruma:** endpoint-də rate limit (60/dəq/IP), bot User-Agent-ləri sayılmır.
+
+Unikallıq: `product_views` PK `(product_id, visitor_hash)`. IP özü saxlanmır — yalnız gizli açarla
+hash (`ProductViews:HashKey`; boşdursa `Jwt:SigningKey`-dən törədilir; dəyişsə hamı "yeni" sayılır).
+
+**Reverse proxy:** real IP `X-Forwarded-For`-dan yalnız etibarlı proxy-dən oxunur (loopback + 
+`ReverseProxy:KnownProxies`). nginx başqa maşındadırsa, onun IP-sini bura əlavə etmək **mütləqdir**,
+əks halda bütün ziyarətçilər proxy-nin bir IP-si kimi görünər. Dev-də Vite proxy `xfwd: true` ilə göndərir.
+
+Qeyd: eyni NAT/ofis şəbəkəsindəki bir neçə nəfər bir IP-dir — tələbə uyğun olaraq bir baxış sayılır.
+Proses qəfil dayanarsa, son ~5 saniyənin baxışları itə bilər (sayğac üçün məqbuldur).
+
 ## 9. Gələcək modulların əlavə olunması
 
 | Modul | Necə əlavə olunur |

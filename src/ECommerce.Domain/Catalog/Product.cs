@@ -37,6 +37,12 @@ public sealed class Product : AuditableEntity
     public bool IsActive { get; private set; }
     public bool IsFeatured { get; private set; }
 
+    /// <summary>
+    /// Number of unique visitors (by IP) who opened the product. Kept on the product row so lists read it
+    /// without counting; increased in batches by the view tracker, never by the entity itself.
+    /// </summary>
+    public int ViewCount { get; private set; }
+
     public Guid CategoryId { get; private set; }
     public Category? Category { get; private set; }
 

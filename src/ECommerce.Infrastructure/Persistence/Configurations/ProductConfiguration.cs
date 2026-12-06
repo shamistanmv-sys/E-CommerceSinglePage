@@ -1,5 +1,6 @@
 using ECommerce.Domain.Catalog;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ECommerce.Infrastructure.Persistence.Configurations;
@@ -28,6 +29,10 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.DiscountPrice).HasPrecision(18, 2);
 
         builder.Ignore(p => p.EffectivePrice);
+
+        // Written only by raw SQL (ProductViewFlushService); EF never sends it in an UPDATE of the product.
+        builder.Property(p => p.ViewCount)
+            .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
 
         builder.HasIndex(p => p.Slug).IsUnique();
         builder.HasIndex(p => p.Sku).IsUnique();

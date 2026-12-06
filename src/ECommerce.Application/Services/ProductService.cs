@@ -118,7 +118,8 @@ internal sealed class ProductService(
             product.IsFeatured,
             MapImages(product.Images),
             new CategoryRefDto(categoryNode.Id, categoryNode.NameIn(lang), categoryNode.Slug),
-            tree.GetPath(product.CategoryId).Select(n => new BreadcrumbDto(n.NameIn(lang), n.Slug)).ToList());
+            tree.GetPath(product.CategoryId).Select(n => new BreadcrumbDto(n.NameIn(lang), n.Slug)).ToList(),
+            product.ViewCount);
     }
 
     public async Task<PagedResult<AdminProductListItemDto>> GetAdminListAsync(AdminProductQuery query, CancellationToken cancellationToken)
@@ -153,7 +154,8 @@ internal sealed class ProductService(
 
         return page.Map(r => new AdminProductListItemDto(
             r.Id, r.Name, r.Slug, r.Sku, r.Price, r.DiscountPrice, r.StockQuantity, r.IsActive, r.IsFeatured,
-            ImageUrl(r.MainImageKey), new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug), r.UpdatedAt));
+            ImageUrl(r.MainImageKey), new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug), r.UpdatedAt,
+            r.ViewCount));
     }
 
     public async Task<AdminProductDto> GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -306,7 +308,8 @@ internal sealed class ProductService(
         string CategoryName,
         string CategorySlug,
         string? MainImageKey,
-        DateTimeOffset UpdatedAt);
+        DateTimeOffset UpdatedAt,
+        int ViewCount);
 
     /// <summary>Texts are taken in <paramref name="lang"/> with fallback to the default language.</summary>
     private static Expression<Func<Product, ProductRow>> RowProjection(string lang) => p => new ProductRow(
@@ -324,12 +327,13 @@ internal sealed class ProductService(
         p.Category!.Translations.Where(t => t.Language == lang).Select(t => t.Name).FirstOrDefault() ?? p.Category.Name,
         p.Category.Slug,
         p.Images.Where(i => i.IsMain).Select(i => i.StorageKey).FirstOrDefault(),
-        p.UpdatedAt);
+        p.UpdatedAt,
+        p.ViewCount);
 
     private ProductListItemDto ToListItem(ProductRow r) => new(
         r.Id, r.Name, r.Slug, r.Sku, r.ShortDescription, r.Price, r.DiscountPrice, Currency,
         r.StockQuantity > 0, r.IsFeatured, ImageUrl(r.MainImageKey),
-        new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug));
+        new CategoryRefDto(r.CategoryId, r.CategoryName, r.CategorySlug), r.ViewCount);
 
     private AdminProductDto ToAdminDto(Product p) => new(
         p.Id, p.Name, p.Slug, p.Sku, p.CategoryId, p.ShortDescription, p.Description, p.Price, p.DiscountPrice,
