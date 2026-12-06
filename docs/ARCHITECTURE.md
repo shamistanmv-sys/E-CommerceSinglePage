@@ -232,8 +232,8 @@ Admin bölməsi `/admin/*` altında **lazy-load** olunur — public istifadəçi
 **Planlaşdırılan dillər:** az (əsas), en, ru. Hamısının faylları hazırdır; hazırda yalnız **az** aktivdir.
 
 **Dili açmaq / bağlamaq** — `web/src/i18n/locales/<dil>.json → meta.enabled` (`true` / `false`).
-Bağlı dil UI-da görünmür (dil seçicisi, admin formalarındakı tərcümə bölməsi). Tək aktiv dil olanda dil
-seçicisi ümumiyyətlə gizlənir. Dil seçicisi mətn yox, bayraq göstərir (`web/src/i18n/flags/<dil>.svg`;
+Bağlı dil UI-da görünmür (dil seçicisi, admin formalarındakı tərcümə bölməsi). Tək aktiv dil olanda həmin
+dilin bayrağı kliklənməyən göstərici kimi görünür; ikinci dil aktiv olan kimi seçiciyə çevrilir. Dil seçicisi mətn yox, bayraq göstərir (`web/src/i18n/flags/<dil>.svg`;
 ad yalnız tooltip və ekran oxuyucu üçündür).
 
 **Yeni dil əlavə etmək (kod dəyişmir):**
