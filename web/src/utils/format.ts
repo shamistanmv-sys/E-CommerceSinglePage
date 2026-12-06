@@ -1,27 +1,36 @@
 import { site } from '@/config/site'
+import { currentLocale } from '@/i18n'
 
-const priceFormatter = new Intl.NumberFormat(site.locale, {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+/** Formatters are cached per locale, so switching the language re-formats numbers and dates. */
+const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>()
 
-/** "159,00 ₼" style price. Intl output for az-AZ differs between browsers, so the symbol is appended here. */
-export function formatPrice(value: number, currency: string = site.currency): string {
-  const symbol = currency === 'AZN' ? '₼' : currency
-  return `${priceFormatter.format(value)} ${symbol}`
+function formatter<T extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, create: (locale: string) => T): T {
+  const locale = currentLocale()
+  const cacheKey = `${key}:${locale}`
+  let value = cache.get(cacheKey) as T | undefined
+  if (!value) {
+    value = create(locale)
+    cache.set(cacheKey, value)
+  }
+  return value
 }
 
-const dateFormatter = new Intl.DateTimeFormat(site.locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-const dateTimeFormatter = new Intl.DateTimeFormat(site.locale, {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const CURRENCY_SYMBOLS: Record<string, string> = { AZN: '₼' }
 
-export const formatDate = (iso: string) => dateFormatter.format(new Date(iso))
-export const formatDateTime = (iso: string) => dateTimeFormatter.format(new Date(iso))
+/** "159,00 ₼" style price. Intl output for AZN differs between browsers, so the symbol is appended here. */
+export function formatPrice(value: number, currency: string = site.currency): string {
+  const number = formatter('price', (l) => new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+  return `${number.format(value)} ${CURRENCY_SYMBOLS[currency] ?? currency}`
+}
+
+export const formatDate = (iso: string) =>
+  formatter('date', (l) => new Intl.DateTimeFormat(l, { day: '2-digit', month: '2-digit', year: 'numeric' })).format(new Date(iso))
+
+export const formatDateTime = (iso: string) =>
+  formatter(
+    'dateTime',
+    (l) => new Intl.DateTimeFormat(l, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  ).format(new Date(iso))
 
 export function discountPercent(price: number, discountPrice: number | null): number | null {
   if (discountPrice == null || discountPrice >= price) return null

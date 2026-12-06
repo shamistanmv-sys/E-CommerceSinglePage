@@ -129,25 +129,26 @@ işləyir. Rekursiv CTE və ya `ltree` lazım olsa sonra əlavə edilə bilər.
 
 Axtarış MVP-də `ILIKE '%...%'` (ad və SKU üzrə). Məhsul sayı minlərlə olanda `pg_trgm` GIN indeksi əlavə olunur.
 
-## 6. Çoxdilliliyə keçid planı (gələcək)
+## 6. Çoxdillilik (tərcümə cədvəlləri)
+
+Migration: `AddCatalogTranslations`.
 
 ```
-languages(code PK, name, is_default, is_active, sort_order)
+category_translations(category_id FK → categories ON DELETE CASCADE, language varchar(10),
+                      name varchar(150) NOT NULL, description varchar(2000),
+                      PK(category_id, language))
 
-category_translations(category_id FK, language_code FK, name, slug, description,
-                      PK(category_id, language_code), UNIQUE(language_code, slug))
-
-product_translations(product_id FK, language_code FK, name, slug,
-                     short_description, description,
-                     PK(product_id, language_code), UNIQUE(language_code, slug))
+product_translations(product_id FK → products ON DELETE CASCADE, language varchar(10),
+                     name varchar(200) NOT NULL, short_description varchar(500), description varchar(10000),
+                     PK(product_id, language))
 ```
 
-Addımlar:
-1. Yuxarıdakı cədvəllər üçün migration yaradılır.
-2. Mövcud `name/description` dəyərləri default dil (`az`) sətirləri kimi kopyalanır (data migration).
-3. Sorğular `COALESCE(tərcümə, default)` məntiqi ilə yenilənir — bu, bir neçə query/projection
-   metodunda olur, çünki hamısı Application servislərində mərkəzləşib.
-4. Əsas cədvəllərdəki sahələr fallback kimi qalır və ya sonra silinir.
+- Əsas cədvəllərdəki `name/description` — **default dil** (`az`) dəyəri; tərcümə cədvəllərində yalnız
+  **digər** dillər saxlanılır. Data migration lazım olmadı.
+- Sorğular `COALESCE(tərcümə, default)` məntiqi ilə işləyir (EF projection-da, SQL-ə çevrilir).
+- Dillərin siyahısı DB-də deyil, konfiqurasiyadadır (`Localization:SupportedLanguages`) — validator
+  yalnız dəstəklənən, default olmayan dilləri qəbul edir. Yeni dil üçün migration lazım deyil.
+- Slug dil-neytraldır (hər dil üçün ayrı slug yoxdur) — gələcəkdə lazım olsa `slug` sütunu əlavə olunur.
 
 ## 7. Migrations və seed
 

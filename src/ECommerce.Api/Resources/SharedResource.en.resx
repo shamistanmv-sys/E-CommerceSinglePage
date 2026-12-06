@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English texts of the API. Same keys as SharedResource.resx; keep {Placeholders} unchanged. -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Problem.Validation" xml:space="preserve"><value>Validation error</value></data>
+  <data name="Problem.ValidationDetail" xml:space="preserve"><value>One or more fields are invalid.</value></data>
+  <data name="Problem.InvalidFormat" xml:space="preserve"><value>The request format is invalid.</value></data>
+  <data name="Problem.NotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="Problem.Conflict" xml:space="preserve"><value>Conflict</value></data>
+  <data name="Problem.Unauthorized" xml:space="preserve"><value>Authentication failed</value></data>
+  <data name="Problem.FileTooLarge" xml:space="preserve"><value>File is too large</value></data>
+  <data name="Problem.UnsupportedFile" xml:space="preserve"><value>Unsupported file type</value></data>
+  <data name="Problem.BadRequest" xml:space="preserve"><value>Bad request</value></data>
+  <data name="Problem.BadRequestDetail" xml:space="preserve"><value>The request could not be read.</value></data>
+  <data name="Problem.ServerError" xml:space="preserve"><value>Server error</value></data>
+  <data name="Problem.ServerErrorDetail" xml:space="preserve"><value>An unexpected error occurred. Please try again later.</value></data>
+  <data name="Problem.TooManyRequests" xml:space="preserve"><value>Too many requests</value></data>
+  <data name="Problem.TooManyRequestsDetail" xml:space="preserve"><value>Too many attempts in a short time. Please try again later.</value></data>
+
+  <data name="Validation.InvalidValue" xml:space="preserve"><value>The value is invalid.</value></data>
+  <data name="Validation.NameMaxLength" xml:space="preserve"><value>Name can be at most {MaxLength} characters.</value></data>
+  <data name="Validation.DescriptionMaxLength" xml:space="preserve"><value>Description can be at most {MaxLength} characters.</value></data>
+  <data name="Validation.SortOrderRange" xml:space="preserve"><value>Sort order must be between {From} and {To}.</value></data>
+  <data name="Validation.SlugMaxLength" xml:space="preserve"><value>Slug can be at most {MaxLength} characters.</value></data>
+  <data name="Validation.SlugFormat" xml:space="preserve"><value>Slug may contain only lowercase Latin letters, digits and hyphens (-).</value></data>
+  <data name="Validation.SlugTaken" xml:space="preserve"><value>This slug is already in use.</value></data>
+  <data name="Validation.SearchMaxLength" xml:space="preserve"><value>Search text can be at most {MaxLength} characters.</value></data>
+  <data name="Validation.SortInvalid" xml:space="preserve"><value>Invalid sort value. Allowed values: {AllowedValues}.</value></data>
+  <data name="Validation.ListEmpty" xml:space="preserve"><value>The list cannot be empty.</value></data>
+  <data name="Validation.ListDuplicates" xml:space="preserve"><value>The list contains duplicate items.</value></data>
+  <data name="Validation.EmailRequired" xml:space="preserve"><value>Enter your email address.</value></data>
+  <data name="Validation.EmailInvalid" xml:space="preserve"><value>The email address is not valid.</value></data>
+  <data name="Validation.TranslationLanguage" xml:space="preserve"><value>Translation language is not supported. Allowed languages: {AllowedValues}.</value></data>
+  <data name="Validation.TranslationDuplicate" xml:space="preserve"><value>A language can be translated only once.</value></data>
+  <data name="Validation.TranslationNameRequired" xml:space="preserve"><value>Name is required in the translation.</value></data>
+
+  <data name="NotFound.Category" xml:space="preserve"><value>Category not found ({Key}).</value></data>
+  <data name="NotFound.Product" xml:space="preserve"><value>Product not found ({Key}).</value></data>
+  <data name="NotFound.ProductImage" xml:space="preserve"><value>Image not found ({Key}).</value></data>
+  <data name="NotFound.ContactMessage" xml:space="preserve"><value>Message not found ({Key}).</value></data>
+
+  <data name="Category.NameRequired" xml:space="preserve"><value>Category name is required.</value></data>
+  <data name="Category.ParentNotFound" xml:space="preserve"><value>The selected parent category does not exist.</value></data>
+  <data name="Category.ParentCycle" xml:space="preserve"><value>A category cannot be moved under itself or one of its subcategories.</value></data>
+  <data name="Category.ReorderItemNotFound" xml:space="preserve"><value>One of the categories in the list was not found.</value></data>
+  <data name="Category.HasChildren" xml:space="preserve"><value>This category has subcategories. Delete or move them first, or deactivate the category.</value></data>
+  <data name="Category.HasProducts" xml:space="preserve"><value>This category has products. Move them to another category first, or deactivate the category.</value></data>
+
+  <data name="Product.NameRequired" xml:space="preserve"><value>Product name is required.</value></data>
+  <data name="Product.SkuRequired" xml:space="preserve"><value>SKU (product code) is required.</value></data>
+  <data name="Product.SkuMaxLength" xml:space="preserve"><value>SKU can be at most {MaxLength} characters.</value></data>
+  <data name="Product.SkuFormat" xml:space="preserve"><value>SKU may contain only letters, digits, dots, hyphens and underscores.</value></data>
+  <data name="Product.SkuTaken" xml:space="preserve"><value>This SKU is already used by another product.</value></data>
+  <data name="Product.CategoryRequired" xml:space="preserve"><value>Select a category.</value></data>
+  <data name="Product.CategoryNotFound" xml:space="preserve"><value>The selected category does not exist.</value></data>
+  <data name="Product.ShortDescriptionMaxLength" xml:space="preserve"><value>Short description can be at most {MaxLength} characters.</value></data>
+  <data name="Product.PricePositive" xml:space="preserve"><value>Price must be greater than 0.</value></data>
+  <data name="Product.PriceTooLarge" xml:space="preserve"><value>Price is too large.</value></data>
+  <data name="Product.PricePrecision" xml:space="preserve"><value>Price can have at most 2 decimal places.</value></data>
+  <data name="Product.DiscountPositive" xml:space="preserve"><value>Discount price must be greater than 0.</value></data>
+  <data name="Product.DiscountLessThanPrice" xml:space="preserve"><value>Discount price must be lower than the regular price.</value></data>
+  <data name="Product.StockNegative" xml:space="preserve"><value>Stock quantity cannot be negative.</value></data>
+  <data name="Product.StockTooLarge" xml:space="preserve"><value>Stock quantity is too large.</value></data>
+  <data name="Product.MinPriceNegative" xml:space="preserve"><value>Minimum price cannot be negative.</value></data>
+  <data name="Product.MaxPriceLessThanMin" xml:space="preserve"><value>Maximum price cannot be lower than the minimum price.</value></data>
+  <data name="Product.ImagesRequired" xml:space="preserve"><value>Select at least one image.</value></data>
+  <data name="Product.TooManyImages" xml:space="preserve"><value>A product can have at most {Max} images. It currently has {Current}.</value></data>
+
+  <data name="File.Empty" xml:space="preserve"><value>File '{FileName}' is empty.</value></data>
+  <data name="File.TooLarge" xml:space="preserve"><value>File '{FileName}' is too large. Maximum size: {MaxSizeMb} MB.</value></data>
+  <data name="File.UnsupportedType" xml:space="preserve"><value>File type of '{FileName}' is not supported. Allowed types: JPG, PNG, WEBP.</value></data>
+  <data name="File.InvalidContent" xml:space="preserve"><value>The content of '{FileName}' is not a valid image.</value></data>
+
+  <data name="Contact.NameRequired" xml:space="preserve"><value>Enter your name.</value></data>
+  <data name="Contact.EmailTooLong" xml:space="preserve"><value>Email is too long.</value></data>
+  <data name="Contact.PhoneTooLong" xml:space="preserve"><value>Phone number is too long.</value></data>
+  <data name="Contact.PhoneFormat" xml:space="preserve"><value>Phone number may contain only digits, +, (, ), - and spaces.</value></data>
+  <data name="Contact.SubjectMaxLength" xml:space="preserve"><value>Subject can be at most {MaxLength} characters.</value></data>
+  <data name="Contact.MessageRequired" xml:space="preserve"><value>Enter your message.</value></data>
+  <data name="Contact.MessageMinLength" xml:space="preserve"><value>Message must be at least {MinLength} characters.</value></data>
+  <data name="Contact.MessageMaxLength" xml:space="preserve"><value>Message can be at most {MaxLength} characters.</value></data>
+
+  <data name="Auth.PasswordRequired" xml:space="preserve"><value>Enter your password.</value></data>
+  <data name="Auth.CurrentPasswordRequired" xml:space="preserve"><value>Enter your current password.</value></data>
+  <data name="Auth.NewPasswordRequired" xml:space="preserve"><value>Enter a new password.</value></data>
+  <data name="Auth.NewPasswordMinLength" xml:space="preserve"><value>The new password must be at least {MinLength} characters.</value></data>
+  <data name="Auth.PasswordUppercase" xml:space="preserve"><value>The password must contain at least one uppercase letter.</value></data>
+  <data name="Auth.PasswordLowercase" xml:space="preserve"><value>The password must contain at least one lowercase letter.</value></data>
+  <data name="Auth.PasswordDigit" xml:space="preserve"><value>The password must contain at least one digit.</value></data>
+  <data name="Auth.PasswordSameAsCurrent" xml:space="preserve"><value>The new password must differ from the current one.</value></data>
+  <data name="Auth.PasswordRejected" xml:space="preserve"><value>The new password does not meet the security requirements.</value></data>
+  <data name="Auth.CurrentPasswordWrong" xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve"><value>Email or password is incorrect.</value></data>
+  <data name="Auth.LockedOut" xml:space="preserve"><value>The account is temporarily locked after too many failed attempts. Please try again later.</value></data>
+  <data name="Auth.UserNotFound" xml:space="preserve"><value>User not found.</value></data>
+  <data name="Auth.InvalidToken" xml:space="preserve"><value>The token is invalid.</value></data>
+
+  <data name="Settings.ColorRequired" xml:space="preserve"><value>Choose a colour.</value></data>
+  <data name="Settings.ColorFormat" xml:space="preserve"><value>The colour must be in #RRGGBB format (e.g. #F26B1D).</value></data>
+
+  <data name="Database.UniqueViolation" xml:space="preserve"><value>This data already exists (duplicate unique value).</value></data>
+  <data name="Database.ForeignKeyViolation" xml:space="preserve"><value>The operation could not be completed because of related data.</value></data>
+  <data name="Database.CheckViolation" xml:space="preserve"><value>The data does not satisfy the business rules.</value></data>
+</root>

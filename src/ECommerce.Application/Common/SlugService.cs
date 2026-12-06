@@ -18,7 +18,7 @@ internal static class SlugService
         {
             var slug = requestedSlug.Trim();
             if (await isTaken(slug))
-                throw new RequestValidationException("slug", "Bu slug artıq istifadə olunur.");
+                throw new RequestValidationException("slug", "Validation.SlugTaken");
             return slug;
         }
 

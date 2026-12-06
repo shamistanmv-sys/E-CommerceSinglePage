@@ -1,20 +1,13 @@
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
-import { ExternalLink, FolderTree, LayoutDashboard, LogOut, Mail, Menu, Package, Palette, UserCog, X } from 'lucide-react'
+import { ExternalLink, LogOut, Menu, X } from 'lucide-react'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Logo } from '@/components/Logo'
 import { PageLoader } from '@/components/ui/Spinner'
+import { adminNav } from '@/config/navigation'
 import { useAuth } from '@/features/auth/AuthContext'
 import { cn } from '@/utils/cn'
-
-const navItems = [
-  { to: '/admin', end: true, icon: LayoutDashboard, label: 'admin.nav.dashboard' },
-  { to: '/admin/categories', icon: FolderTree, label: 'admin.nav.categories' },
-  { to: '/admin/products', icon: Package, label: 'admin.nav.products' },
-  { to: '/admin/messages', icon: Mail, label: 'admin.nav.messages' },
-  { to: '/admin/appearance', icon: Palette, label: 'admin.nav.appearance' },
-  { to: '/admin/account', icon: UserCog, label: 'admin.nav.settings' },
-] as const
 
 export default function AdminLayout() {
   const { t } = useTranslation()
@@ -29,11 +22,11 @@ export default function AdminLayout() {
         </Link>
       </div>
       <nav className="flex-1 space-y-1 px-3 py-4">
-        {navItems.map(({ to, icon: Icon, label, ...rest }) => (
+        {adminNav.map(({ to, icon: Icon, labelKey, end }) => (
           <NavLink
             key={to}
             to={to}
-            end={'end' in rest}
+            end={end}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
@@ -44,8 +37,8 @@ export default function AdminLayout() {
           >
             {({ isActive }) => (
               <>
-                <Icon className={cn('size-4.5', isActive && 'text-brand-400')} />
-                {t(label)}
+                {Icon && <Icon className={cn('size-4.5', isActive && 'text-brand-400')} />}
+                {t(labelKey)}
               </>
             )}
           </NavLink>
@@ -101,6 +94,7 @@ export default function AdminLayout() {
             <Menu className="size-5" />
           </button>
           <div className="flex-1" />
+          <LanguageSwitcher />
           <div className="hidden text-right sm:block">
             <p className="text-sm font-medium text-ink-900">{user?.fullName}</p>
             <p className="text-xs text-ink-500">{user?.email}</p>

@@ -22,7 +22,7 @@ export default function HomePage() {
 
   return (
     <>
-      <title>{`${site.name} — ${site.tagline}`}</title>
+      <title>{`${site.name} — ${t('site.tagline')}`}</title>
       <meta name="description" content={t('home.metaDescription')} />
 
       {/* Root counts include subcategories, so their sum is the number of active products. */}
@@ -91,7 +91,7 @@ function Hero({ productCount }: { productCount: number }) {
             <Wrench className="size-3.5" />
             {t('home.heroBadge')}
           </p>
-          <h1 className="mt-5 text-4xl leading-tight font-bold tracking-tight text-white sm:text-5xl">{site.tagline}</h1>
+          <h1 className="mt-5 text-4xl leading-tight font-bold tracking-tight text-white sm:text-5xl">{t('site.tagline')}</h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-300">{t('home.heroText')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/products" className={buttonClasses('primary', 'lg')}>

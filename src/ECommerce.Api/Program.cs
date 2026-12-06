@@ -32,6 +32,9 @@ try
 
     await InitializeDatabaseAsync(app);
 
+    // Must run before the exception handler: culture set by an inner middleware would not be visible
+    // when the exception travels back out, and error messages would fall back to the default language.
+    app.UseRequestLocalization();
     app.UseExceptionHandler();
     app.UseStatusCodePages(); // ProblemDetails body for empty 401/403/404 responses
 

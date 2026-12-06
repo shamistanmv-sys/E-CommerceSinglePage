@@ -100,7 +100,8 @@ Hər gün sonunda işləyən vəziyyət olacaq (layihə "yarımçıq" halda qalm
 
 - Bütün identifikatorlar (class, method, property, variable) — **ingilis dilində**.
 - Kod şərhləri — ingilis dilində; yalnız lazım olanda.
-- UI mətnləri — `web/src/i18n/az.json`; validasiya mesajları — Azərbaycan dilində.
+- UI mətnləri — `web/src/i18n/locales/<dil>.json`; API mesajları — `src/ECommerce.Api/Resources/SharedResource[.<dil>].resx`.
+  Kodda istifadəçi mətni yazılmır, yalnız açar (`t('nav.home')`, `"Product.SkuTaken"`).
 - Backend: `nullable` aktiv, `TreatWarningsAsErrors` əsas layihələrdə, async metodlar `CancellationToken` qəbul edir.
 - Frontend: `strict` TypeScript, ESLint (Vite şablonu ilə gələn konfiqurasiya).
 

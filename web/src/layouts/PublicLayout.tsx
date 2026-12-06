@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ChevronDown, Clock, LayoutGrid, Mail, MapPin, Menu, Phone } from 'lucide-react'
 import { SearchBar } from '@/components/catalog/SearchBar'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Logo } from '@/components/Logo'
 import { Drawer } from '@/components/ui/Drawer'
 import { PageLoader } from '@/components/ui/Spinner'
+import { publicNav } from '@/config/navigation'
 import { site } from '@/config/site'
 import { mainCategories, useCategoryTree } from '@/features/catalog/api'
 import type { CategoryTree } from '@/types/api'
@@ -26,12 +28,7 @@ function useOnNavigation(onChange: () => void) {
 
 function useNavLinks() {
   const { t } = useTranslation()
-  return [
-    { to: '/', label: t('nav.home'), end: true },
-    { to: '/products', label: t('nav.catalog') },
-    { to: '/about', label: t('nav.about') },
-    { to: '/contact', label: t('nav.contact') },
-  ]
+  return publicNav.map((item) => ({ ...item, label: t(item.labelKey) }))
 }
 
 export default function PublicLayout() {
@@ -62,9 +59,10 @@ function Header() {
         <div className="mx-auto flex h-8 max-w-7xl items-center justify-between px-6">
           <span className="flex items-center gap-1.5">
             <Clock className="size-3.5" />
-            {site.contact.workingHours}
+            {t('site.workingHours')}
           </span>
           <div className="flex items-center gap-5">
+            <LanguageSwitcher />
             <a href={phoneHref} className="flex items-center gap-1.5 hover:text-white">
               <Phone className="size-3.5" />
               {site.contact.phone}
@@ -244,6 +242,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         <a href={`mailto:${site.contact.email}`} className="flex items-center gap-2">
           <Mail className="size-4" /> {site.contact.email}
         </a>
+        <LanguageSwitcher className="pt-1" />
       </div>
     </Drawer>
   )
@@ -322,11 +321,11 @@ function Footer() {
             </li>
             <li className="flex gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0" />
-              {site.contact.address}
+              {t('site.address')}
             </li>
             <li className="flex gap-2">
               <Clock className="mt-0.5 size-4 shrink-0" />
-              {site.contact.workingHours}
+              {t('site.workingHours')}
             </li>
           </ul>
         </div>

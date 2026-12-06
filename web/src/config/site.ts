@@ -1,13 +1,15 @@
-/** Brand and contact details — change them here, nowhere else. */
+/**
+ * Language-independent shop settings — change them here, nowhere else.
+ * Everything that is TEXT (tagline, address, working hours, menus...) lives in i18n/locales/*.json,
+ * so translating the site never requires touching code.
+ */
 export const site = {
   name: 'Usta Market',
-  tagline: 'Peşəkarlar üçün alətlər və xırdavat',
   currency: 'AZN',
-  locale: 'az-AZ',
+  /** A product with this many items or fewer is shown as "low stock" (same value as Catalog:LowStockThreshold in the API). */
+  lowStockThreshold: 5,
   contact: {
     phone: '+994 50 000 00 00',
     email: 'info@ustamarket.az',
-    address: 'Bakı şəhəri',
-    workingHours: 'B.e. – Şənbə, 09:00 – 19:00',
   },
 } as const

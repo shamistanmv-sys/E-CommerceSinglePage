@@ -1,6 +1,7 @@
 using ECommerce.Application.Common.Exceptions;
 using ECommerce.Application.Common.Validation;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Dtos.Auth;
+using ECommerce.Application.Interfaces;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,8 @@ internal sealed class AuthService(
     ILogger<AuthService> logger) : IAuthService
 {
     // One generic message for every failure, so the API does not reveal which emails exist.
-    private const string InvalidCredentials = "Email və ya parol yanlışdır.";
+    private const string InvalidCredentials = "Auth.InvalidCredentials";
+    private const string UserNotFound = "Auth.UserNotFound";
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
@@ -29,8 +31,7 @@ internal sealed class AuthService(
         if (await userManager.IsLockedOutAsync(user))
         {
             logger.LogWarning("Login attempt for locked out user {UserId}", user.Id);
-            throw new AuthenticationFailedException(
-                "Çoxlu uğursuz cəhdə görə hesab müvəqqəti bloklanıb. Bir az sonra yenidən cəhd edin.");
+            throw new AuthenticationFailedException("Auth.LockedOut");
         }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))
@@ -54,7 +55,7 @@ internal sealed class AuthService(
     public async Task<CurrentUserDto> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(userId.ToString())
-                   ?? throw new AuthenticationFailedException("İstifadəçi tapılmadı.");
+                   ?? throw new AuthenticationFailedException(UserNotFound);
         var roles = await userManager.GetRolesAsync(user);
         return ToDto(user, roles);
     }
@@ -64,15 +65,16 @@ internal sealed class AuthService(
         await changePasswordValidator.EnsureValidAsync(request, cancellationToken);
 
         var user = await userManager.FindByIdAsync(userId.ToString())
-                   ?? throw new AuthenticationFailedException("İstifadəçi tapılmadı.");
+                   ?? throw new AuthenticationFailedException(UserNotFound);
 
         var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded)
         {
-            var wrongPassword = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch));
-            throw new RequestValidationException(
-                wrongPassword ? "currentPassword" : "newPassword",
-                wrongPassword ? "Hazırkı parol yanlışdır." : string.Join(" ", result.Errors.Select(e => e.Description)));
+            if (result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
+                throw new RequestValidationException("currentPassword", "Auth.CurrentPasswordWrong");
+
+            logger.LogInformation("Password change rejected by Identity: {Codes}", string.Join(", ", result.Errors.Select(e => e.Code)));
+            throw new RequestValidationException("newPassword", "Auth.PasswordRejected");
         }
 
         logger.LogInformation("User {UserId} changed password", user.Id);

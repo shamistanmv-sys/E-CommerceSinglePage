@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { site } from '@/config/site'
 import { Link, useSearchParams } from 'react-router'
 import { ImageOff, Package, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -24,7 +25,7 @@ import { flattenCategories, indentLabel } from '../categories/categoryTree'
 
 const PAGE_SIZE = 20
 const SORTS: ProductSort[] = ['newest', 'name_asc', 'name_desc', 'price_asc', 'price_desc']
-const LOW_STOCK = 5
+const LOW_STOCK = site.lowStockThreshold
 
 const toBool = (value: string | null) => (value === 'true' ? true : value === 'false' ? false : undefined)
 

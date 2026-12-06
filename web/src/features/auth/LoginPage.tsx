@@ -67,7 +67,7 @@ export default function LoginPage() {
         </Link>
         <div className="relative">
           <div className="mb-6 h-1.5 w-16 rounded-full bg-brand-500" />
-          <p className="max-w-sm text-3xl leading-tight font-semibold text-white">{site.tagline}</p>
+          <p className="max-w-sm text-3xl leading-tight font-semibold text-white">{t('site.tagline')}</p>
           <p className="mt-4 text-ink-300">{t('admin.title')}</p>
         </div>
       </div>

@@ -17,7 +17,7 @@ import { cn } from '@/utils/cn'
 import { discountPercent } from '@/utils/format'
 import NotFoundPage from './NotFoundPage'
 
-const LOW_STOCK = 5
+const LOW_STOCK = site.lowStockThreshold
 
 export default function ProductDetailsPage() {
   const { slug = '' } = useParams()

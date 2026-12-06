@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Azerbaijani (default) texts of the API. Keys come from the application layer (exceptions and validator error codes).
+  Placeholders in {Braces} are filled at runtime: keep them unchanged when translating.
+  New language: copy this file as SharedResource.<culture>.resx (e.g. SharedResource.ru.resx) and translate the values.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- Problem titles / generic responses -->
+  <data name="Problem.Validation" xml:space="preserve"><value>Validasiya xətası</value></data>
+  <data name="Problem.ValidationDetail" xml:space="preserve"><value>Bir və ya bir neçə sahə yanlışdır.</value></data>
+  <data name="Problem.InvalidFormat" xml:space="preserve"><value>Sorğunun formatı yanlışdır.</value></data>
+  <data name="Problem.NotFound" xml:space="preserve"><value>Tapılmadı</value></data>
+  <data name="Problem.Conflict" xml:space="preserve"><value>Konflikt</value></data>
+  <data name="Problem.Unauthorized" xml:space="preserve"><value>Giriş uğursuz oldu</value></data>
+  <data name="Problem.FileTooLarge" xml:space="preserve"><value>Fayl çox böyükdür</value></data>
+  <data name="Problem.UnsupportedFile" xml:space="preserve"><value>Fayl tipi dəstəklənmir</value></data>
+  <data name="Problem.BadRequest" xml:space="preserve"><value>Yanlış sorğu</value></data>
+  <data name="Problem.BadRequestDetail" xml:space="preserve"><value>Sorğu oxuna bilmədi.</value></data>
+  <data name="Problem.ServerError" xml:space="preserve"><value>Server xətası</value></data>
+  <data name="Problem.ServerErrorDetail" xml:space="preserve"><value>Gözlənilməz xəta baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.</value></data>
+  <data name="Problem.TooManyRequests" xml:space="preserve"><value>Çox sayda sorğu</value></data>
+  <data name="Problem.TooManyRequestsDetail" xml:space="preserve"><value>Qısa müddətdə çox sayda cəhd edildi. Bir az sonra yenidən cəhd edin.</value></data>
+
+  <!-- Common validation -->
+  <data name="Validation.InvalidValue" xml:space="preserve"><value>Dəyər yanlışdır.</value></data>
+  <data name="Validation.NameMaxLength" xml:space="preserve"><value>Ad maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Validation.DescriptionMaxLength" xml:space="preserve"><value>Təsvir maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Validation.SortOrderRange" xml:space="preserve"><value>Sıra nömrəsi {From} ilə {To} arasında olmalıdır.</value></data>
+  <data name="Validation.SlugMaxLength" xml:space="preserve"><value>Slug maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Validation.SlugFormat" xml:space="preserve"><value>Slug yalnız kiçik latın hərfləri, rəqəmlər və tire (-) ola bilər.</value></data>
+  <data name="Validation.SlugTaken" xml:space="preserve"><value>Bu slug artıq istifadə olunur.</value></data>
+  <data name="Validation.SearchMaxLength" xml:space="preserve"><value>Axtarış mətni maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Validation.SortInvalid" xml:space="preserve"><value>Sıralama dəyəri yanlışdır. Mümkün dəyərlər: {AllowedValues}.</value></data>
+  <data name="Validation.ListEmpty" xml:space="preserve"><value>Siyahı boş ola bilməz.</value></data>
+  <data name="Validation.ListDuplicates" xml:space="preserve"><value>Siyahıda təkrarlanan element var.</value></data>
+  <data name="Validation.EmailRequired" xml:space="preserve"><value>Email ünvanını daxil edin.</value></data>
+  <data name="Validation.EmailInvalid" xml:space="preserve"><value>Email ünvanı düzgün deyil.</value></data>
+  <data name="Validation.TranslationLanguage" xml:space="preserve"><value>Tərcümə dili dəstəklənmir. Mümkün dillər: {AllowedValues}.</value></data>
+  <data name="Validation.TranslationDuplicate" xml:space="preserve"><value>Eyni dil üçün tərcümə bir dəfə verilə bilər.</value></data>
+  <data name="Validation.TranslationNameRequired" xml:space="preserve"><value>Tərcümədə ad mütləqdir.</value></data>
+
+  <!-- Not found -->
+  <data name="NotFound.Category" xml:space="preserve"><value>Kateqoriya tapılmadı ({Key}).</value></data>
+  <data name="NotFound.Product" xml:space="preserve"><value>Məhsul tapılmadı ({Key}).</value></data>
+  <data name="NotFound.ProductImage" xml:space="preserve"><value>Şəkil tapılmadı ({Key}).</value></data>
+  <data name="NotFound.ContactMessage" xml:space="preserve"><value>Mesaj tapılmadı ({Key}).</value></data>
+
+  <!-- Categories -->
+  <data name="Category.NameRequired" xml:space="preserve"><value>Kateqoriya adı mütləqdir.</value></data>
+  <data name="Category.ParentNotFound" xml:space="preserve"><value>Seçilmiş valideyn kateqoriya mövcud deyil.</value></data>
+  <data name="Category.ParentCycle" xml:space="preserve"><value>Kateqoriya özünün və ya öz alt kateqoriyasının altına köçürülə bilməz.</value></data>
+  <data name="Category.ReorderItemNotFound" xml:space="preserve"><value>Siyahıdakı kateqoriyalardan biri tapılmadı.</value></data>
+  <data name="Category.HasChildren" xml:space="preserve"><value>Bu kateqoriyanın alt kateqoriyaları var. Əvvəlcə onları silin və ya köçürün, yaxud kateqoriyanı deaktiv edin.</value></data>
+  <data name="Category.HasProducts" xml:space="preserve"><value>Bu kateqoriyada məhsullar var. Əvvəlcə məhsulları başqa kateqoriyaya köçürün, yaxud kateqoriyanı deaktiv edin.</value></data>
+
+  <!-- Products -->
+  <data name="Product.NameRequired" xml:space="preserve"><value>Məhsulun adı mütləqdir.</value></data>
+  <data name="Product.SkuRequired" xml:space="preserve"><value>SKU (məhsul kodu) mütləqdir.</value></data>
+  <data name="Product.SkuMaxLength" xml:space="preserve"><value>SKU maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Product.SkuFormat" xml:space="preserve"><value>SKU yalnız hərf, rəqəm, nöqtə, tire və alt xətt ola bilər.</value></data>
+  <data name="Product.SkuTaken" xml:space="preserve"><value>Bu SKU artıq başqa məhsulda istifadə olunur.</value></data>
+  <data name="Product.CategoryRequired" xml:space="preserve"><value>Kateqoriya seçilməlidir.</value></data>
+  <data name="Product.CategoryNotFound" xml:space="preserve"><value>Seçilmiş kateqoriya mövcud deyil.</value></data>
+  <data name="Product.ShortDescriptionMaxLength" xml:space="preserve"><value>Qısa təsvir maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Product.PricePositive" xml:space="preserve"><value>Qiymət 0-dan böyük olmalıdır.</value></data>
+  <data name="Product.PriceTooLarge" xml:space="preserve"><value>Qiymət çox böyükdür.</value></data>
+  <data name="Product.PricePrecision" xml:space="preserve"><value>Qiymətdə maksimum 2 onluq rəqəm ola bilər.</value></data>
+  <data name="Product.DiscountPositive" xml:space="preserve"><value>Endirimli qiymət 0-dan böyük olmalıdır.</value></data>
+  <data name="Product.DiscountLessThanPrice" xml:space="preserve"><value>Endirimli qiymət əsas qiymətdən az olmalıdır.</value></data>
+  <data name="Product.StockNegative" xml:space="preserve"><value>Stok miqdarı mənfi ola bilməz.</value></data>
+  <data name="Product.StockTooLarge" xml:space="preserve"><value>Stok miqdarı çox böyükdür.</value></data>
+  <data name="Product.MinPriceNegative" xml:space="preserve"><value>Minimum qiymət mənfi ola bilməz.</value></data>
+  <data name="Product.MaxPriceLessThanMin" xml:space="preserve"><value>Maksimum qiymət minimum qiymətdən az ola bilməz.</value></data>
+  <data name="Product.ImagesRequired" xml:space="preserve"><value>Ən azı bir şəkil seçilməlidir.</value></data>
+  <data name="Product.TooManyImages" xml:space="preserve"><value>Bir məhsulun maksimum {Max} şəkli ola bilər. Hazırda {Current} şəkil var.</value></data>
+
+  <!-- Files -->
+  <data name="File.Empty" xml:space="preserve"><value>'{FileName}' faylı boşdur.</value></data>
+  <data name="File.TooLarge" xml:space="preserve"><value>'{FileName}' faylı çox böyükdür. Maksimum ölçü: {MaxSizeMb} MB.</value></data>
+  <data name="File.UnsupportedType" xml:space="preserve"><value>'{FileName}' faylının tipi dəstəklənmir. İcazə verilən tiplər: JPG, PNG, WEBP.</value></data>
+  <data name="File.InvalidContent" xml:space="preserve"><value>'{FileName}' faylının məzmunu şəkil formatına uyğun deyil.</value></data>
+
+  <!-- Contact form -->
+  <data name="Contact.NameRequired" xml:space="preserve"><value>Adınızı daxil edin.</value></data>
+  <data name="Contact.EmailTooLong" xml:space="preserve"><value>Email çox uzundur.</value></data>
+  <data name="Contact.PhoneTooLong" xml:space="preserve"><value>Telefon nömrəsi çox uzundur.</value></data>
+  <data name="Contact.PhoneFormat" xml:space="preserve"><value>Telefon nömrəsində yalnız rəqəm, +, (, ), - və boşluq ola bilər.</value></data>
+  <data name="Contact.SubjectMaxLength" xml:space="preserve"><value>Mövzu maksimum {MaxLength} simvol ola bilər.</value></data>
+  <data name="Contact.MessageRequired" xml:space="preserve"><value>Mesajı daxil edin.</value></data>
+  <data name="Contact.MessageMinLength" xml:space="preserve"><value>Mesaj ən azı {MinLength} simvol olmalıdır.</value></data>
+  <data name="Contact.MessageMaxLength" xml:space="preserve"><value>Mesaj maksimum {MaxLength} simvol ola bilər.</value></data>
+
+  <!-- Authentication -->
+  <data name="Auth.PasswordRequired" xml:space="preserve"><value>Parolu daxil edin.</value></data>
+  <data name="Auth.CurrentPasswordRequired" xml:space="preserve"><value>Hazırkı parolu daxil edin.</value></data>
+  <data name="Auth.NewPasswordRequired" xml:space="preserve"><value>Yeni parolu daxil edin.</value></data>
+  <data name="Auth.NewPasswordMinLength" xml:space="preserve"><value>Yeni parol ən azı {MinLength} simvol olmalıdır.</value></data>
+  <data name="Auth.PasswordUppercase" xml:space="preserve"><value>Parolda ən azı bir böyük hərf olmalıdır.</value></data>
+  <data name="Auth.PasswordLowercase" xml:space="preserve"><value>Parolda ən azı bir kiçik hərf olmalıdır.</value></data>
+  <data name="Auth.PasswordDigit" xml:space="preserve"><value>Parolda ən azı bir rəqəm olmalıdır.</value></data>
+  <data name="Auth.PasswordSameAsCurrent" xml:space="preserve"><value>Yeni parol köhnə paroldan fərqli olmalıdır.</value></data>
+  <data name="Auth.PasswordRejected" xml:space="preserve"><value>Yeni parol təhlükəsizlik tələblərinə cavab vermir.</value></data>
+  <data name="Auth.CurrentPasswordWrong" xml:space="preserve"><value>Hazırkı parol yanlışdır.</value></data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve"><value>Email və ya parol yanlışdır.</value></data>
+  <data name="Auth.LockedOut" xml:space="preserve"><value>Çoxlu uğursuz cəhdə görə hesab müvəqqəti bloklanıb. Bir az sonra yenidən cəhd edin.</value></data>
+  <data name="Auth.UserNotFound" xml:space="preserve"><value>İstifadəçi tapılmadı.</value></data>
+  <data name="Auth.InvalidToken" xml:space="preserve"><value>Token etibarsızdır.</value></data>
+
+  <!-- Site settings -->
+  <data name="Settings.ColorRequired" xml:space="preserve"><value>Rəngi seçin.</value></data>
+  <data name="Settings.ColorFormat" xml:space="preserve"><value>Rəng #RRGGBB formatında olmalıdır (məs. #F26B1D).</value></data>
+
+  <!-- Database constraint errors -->
+  <data name="Database.UniqueViolation" xml:space="preserve"><value>Bu məlumat artıq mövcuddur (unikal dəyər təkrarlanır).</value></data>
+  <data name="Database.ForeignKeyViolation" xml:space="preserve"><value>Əməliyyat əlaqəli məlumatlar səbəbindən icra edilə bilmədi.</value></data>
+  <data name="Database.CheckViolation" xml:space="preserve"><value>Məlumat biznes qaydalarına uyğun deyil.</value></data>
+</root>

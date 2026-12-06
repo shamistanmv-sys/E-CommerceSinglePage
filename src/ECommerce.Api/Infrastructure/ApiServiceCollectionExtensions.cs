@@ -1,7 +1,10 @@
 using System.Threading.RateLimiting;
-using ECommerce.Application.Common;
-using ECommerce.Application.Common.Files;
+using ECommerce.Api.Localization;
+using ECommerce.Application.Common.Options;
+using ECommerce.Application.Interfaces;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 namespace ECommerce.Api.Infrastructure;
@@ -17,6 +20,8 @@ internal static class ApiServiceCollectionExtensions
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
         services.Configure<FileUploadOptions>(configuration.GetSection(FileUploadOptions.SectionName));
 
+        AddLocalization(services, configuration);
+
         services
             .AddControllers()
             .ConfigureApiBehaviorOptions(options =>
@@ -24,11 +29,12 @@ internal static class ApiServiceCollectionExtensions
                 // Model binding errors (malformed JSON, wrong types) use the same ProblemDetails shape.
                 options.InvalidModelStateResponseFactory = context =>
                 {
+                    var messages = context.HttpContext.RequestServices.GetRequiredService<IMessageLocalizer>();
                     var problem = new ValidationProblemDetails(context.ModelState)
                     {
                         Status = StatusCodes.Status400BadRequest,
-                        Title = "Validasiya xətası",
-                        Detail = "Sorğunun formatı yanlışdır.",
+                        Title = messages["Problem.Validation"],
+                        Detail = messages["Problem.InvalidFormat"],
                     };
                     return new BadRequestObjectResult(problem);
                 };
@@ -52,6 +58,32 @@ internal static class ApiServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>
+    /// The response language follows the Accept-Language header (the web app sends its current language).
+    /// Supported languages come from configuration, so a new language needs no code change.
+    /// </summary>
+    private static void AddLocalization(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddLocalization();
+        services.AddSingleton<IMessageLocalizer, MessageLocalizer>();
+        services.AddSingleton<ICurrentLanguage, CurrentLanguage>();
+
+        services.Configure<LanguageOptions>(configuration.GetSection(LanguageOptions.SectionName));
+        services.AddOptions<RequestLocalizationOptions>()
+            .Configure<IOptions<LanguageOptions>>((options, languageOptions) =>
+            {
+                var languages = languageOptions.Value;
+                var cultures = languages.SupportedLanguages.Length > 0 ? languages.SupportedLanguages : [languages.DefaultLanguage];
+
+                options.SetDefaultCulture(languages.DefaultLanguage)
+                    .AddSupportedCultures(cultures)
+                    .AddSupportedUICultures(cultures);
+                options.ApplyCurrentCultureToResponseHeaders = true;
+                // Only the header: no query string / cookie switching for an API.
+                options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+            });
+    }
+
     private static void AddCors(IServiceCollection services, IConfiguration configuration)
     {
         var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -69,15 +101,17 @@ internal static class ApiServiceCollectionExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, cancellationToken) =>
             {
-                var problems = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+                var requestServices = context.HttpContext.RequestServices;
+                var problems = requestServices.GetRequiredService<IProblemDetailsService>();
+                var messages = requestServices.GetRequiredService<IMessageLocalizer>();
                 await problems.WriteAsync(new ProblemDetailsContext
                 {
                     HttpContext = context.HttpContext,
                     ProblemDetails =
                     {
                         Status = StatusCodes.Status429TooManyRequests,
-                        Title = "Çox sayda sorğu",
-                        Detail = "Qısa müddətdə çox sayda cəhd edildi. Bir az sonra yenidən cəhd edin.",
+                        Title = messages["Problem.TooManyRequests"],
+                        Detail = messages["Problem.TooManyRequestsDetail"],
                     },
                 });
             };
@@ -101,7 +135,8 @@ internal static class ApiServiceCollectionExtensions
             {
                 Title = "E-Commerce API",
                 Version = "v1",
-                Description = "Public catalog, authentication and administration endpoints.",
+                Description = "Public catalog, authentication and administration endpoints. " +
+                              "Send Accept-Language (e.g. az, en) to choose the language of error messages.",
             });
 
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -109,7 +144,7 @@ internal static class ApiServiceCollectionExtensions
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
                 BearerFormat = "JWT",
-                Description = "POST /api/auth/login cavabındakı accessToken dəyərini daxil edin.",
+                Description = "Paste the accessToken from the POST /api/auth/login response.",
             });
             options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {

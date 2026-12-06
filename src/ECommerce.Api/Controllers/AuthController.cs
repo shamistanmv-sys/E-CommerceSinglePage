@@ -1,5 +1,6 @@
 using ECommerce.Api.Infrastructure;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Dtos.Auth;
+using ECommerce.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

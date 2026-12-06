@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import i18n from '@/i18n'
 import type { ProblemDetails } from '@/types/api'
 import { tokenStorage } from './tokenStorage'
 
@@ -15,6 +16,8 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const token = tokenStorage.get()
   if (token) config.headers.Authorization = `Bearer ${token}`
+  // The API answers (error messages) in the language the user selected.
+  config.headers['Accept-Language'] = i18n.resolvedLanguage ?? i18n.language
   return config
 })
 
@@ -41,10 +44,10 @@ export function getErrorStatus(error: unknown): number | undefined {
   return error instanceof AxiosError ? error.response?.status : undefined
 }
 
-/** A user-facing message for any API error (the backend already returns Azerbaijani texts). */
-export function getErrorMessage(error: unknown, fallback = 'Xəta baş verdi. Yenidən cəhd edin.'): string {
+/** A user-facing message for any API error (the backend already answers in the Accept-Language language). */
+export function getErrorMessage(error: unknown, fallback?: string): string {
   if (error instanceof AxiosError && !error.response) {
-    return 'Serverə qoşulmaq mümkün olmadı. İnternet bağlantısını yoxlayın.'
+    return i18n.t('errors.network')
   }
 
   const problem = getProblem(error)
@@ -52,7 +55,7 @@ export function getErrorMessage(error: unknown, fallback = 'Xəta baş verdi. Ye
     const first = Object.values(problem.errors).flat()[0]
     if (first) return first
   }
-  return problem?.detail ?? problem?.title ?? fallback
+  return problem?.detail ?? problem?.title ?? fallback ?? i18n.t('errors.generic')
 }
 
 /** Field errors from a 400 ValidationProblemDetails response, keyed by camelCase property name. */

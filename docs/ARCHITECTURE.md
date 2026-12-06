@@ -13,7 +13,7 @@
 | Autentifikasiya | ASP.NET Core Identity (yalnız user/role/parol hash) + JWT Bearer |
 | Frontend | React 19 + TypeScript + Vite, **bir SPA** — public sayt və `/admin` paneli eyni tətbiqdə |
 | Şəkillər | `IFileStorage` interfeysi + lokal disk implementasiyası (sonra S3/MinIO ilə əvəz olunur) |
-| Çoxdillilik | İndi bir dil (az). UI mətnləri i18n faylında, DB-də translation cədvəlləri üçün hazır yol |
+| Çoxdillilik | az (aktiv) + en, ru (hazır, `meta.enabled` ilə açılır). UI → i18n JSON, API mesajları → resx, kataloq məzmunu → DB translation cədvəlləri (fallback default dilə) |
 | Mikroservis | **Yoxdur.** Bir deploy olunan backend + bir frontend |
 
 ## 2. Niyə bu arxitektura?
@@ -31,19 +31,35 @@ ECommerce.Api             → Controller-lər, middleware, Swagger, DI konfiqura
 
 Asılılıq istiqaməti: `Api → Infrastructure → Application → Domain`. Domain heç nəyə bağlı deyil.
 
-Hər layihənin **daxilində** kod texniki tipə görə yox, **modula görə** qruplaşdırılır:
+Application layihəsinin **daxilində** kod texniki rola görə qovluqlara bölünür, hər qovluğun içində
+isə modul (feature) alt-qovluqları var. **Hər fayl = bir tip.**
 
 ```
 Application/
-  Catalog/Categories/...
-  Catalog/Products/...
-  Identity/...
-  Contact/...
+  Dtos/<Modul>/          → request/response record-ları (CategoryTreeDto, UpsertProductRequest, ...)
+  Interfaces/            → servis kontraktları (ICategoryService, IAuthService, ...)
+  Services/              → interfeyslərin implementasiyası (internal)
+  Validators/<Modul>/    → FluentValidation qaydaları
+  Models/Catalog/        → daxili modellər (CategoryTreeSnapshot)
+  Constants/             → API kontraktının sabitləri (ProductSort, Roles) — mətn yox
+  Common/                → Exceptions, Options, Files, Models (PagedResult), Validation
 ```
 
-**Sadə izah:** Bu, "Modular Monolith"un ən yüngül formasıdır. Sabah `Orders`, `Cart`, `Payments`
-modulu lazım olanda hər layihədə yeni bir qovluq açırıq — mövcud kodu yenidən yazmırıq.
-Modullardan biri çox böyüsə, onu ayrıca layihəyə (və ya ayrıca `DbContext` schema-sına) çıxarmaq asandır.
+Yeni modul (məs. `Orders`) = `Dtos/Orders`, `Interfaces/IOrderService.cs`, `Services/OrderService.cs`,
+`Validators/Orders` — mövcud kodu dəyişmədən.
+
+### Mətnlər və dillər (lokalizasiya)
+
+- **Application/Infrastructure heç bir istifadəçi mətni saxlamır** — yalnız açar (key) atır:
+  `throw new ConflictException("Category.HasChildren")`, validatorlarda `.WithErrorCode("Product.NameRequired")`.
+- Açarı mətnə çevirən tək yer — `Api/Infrastructure/GlobalExceptionHandler` (+ `IMessageLocalizer`).
+- Mətnlər: `Api/Resources/SharedResource.resx` (az, əsas) və `SharedResource.en.resx`. `{MaxLength}` kimi
+  placeholder-lər avtomatik doldurulur.
+- Dil `Accept-Language` header-indən seçilir (frontend aktiv dili göndərir); dəstəklənən dillər
+  `appsettings.json → Localization:SupportedLanguages`.
+- Yeni dil (backend): `.resx`-i kopyala → tərcümə et → `SupportedLanguages`-a əlavə et. Kod dəyişmir.
+- Kateqoriya/məhsul mətnlərinin tərcüməsi DB-dədir — bax §8.
+  `TranslationResourcesTests` bütün dillərdə açarların eyni olduğunu yoxlayır.
 
 ### Niyə tam Modular Monolith yox?
 
@@ -171,8 +187,8 @@ web/src/
     contact/
   pages/          → Home, Catalog, ProductDetails, About, Contact, NotFound
   services/       → apiClient.ts (axios instance, interceptors)
-  i18n/           → az.json
-  config/         → site.ts (brend adı, əlaqə məlumatları)
+  i18n/locales/   → az.json, en.json (dillər avtomatik tapılır)
+  config/         → site.ts (brend adı, telefon, email), navigation.ts (menyular: route + tərcümə açarı)
   utils/          → format (qiymət, tarix), slug
 ```
 
@@ -186,20 +202,41 @@ Admin bölməsi `/admin/*` altında **lazy-load** olunur — public istifadəçi
 - Mobil-first: hamburger menyu, kataloqda filtr paneli mobilda "drawer" kimi açılır.
 - Brend adı bir yerdən (`config/site.ts`) idarə olunur. İşçi ad: **"Usta Market"** (istədiyiniz vaxt dəyişilir).
 
-## 8. Çoxdilliliyə hazırlıq (indi implement olunmur)
+## 8. Çoxdillilik
 
-İndi:
-- Bütün UI mətnləri `i18n/az.json`-dadır, komponentlərdə sabit mətn yoxdur.
-- DB-də `Name`, `Description` sahələri **default dil** (az) dəyərləridir.
-- Slug-lar dil-neytral generasiya olunur (ə→e, ı→i, ş→s ...).
-- Qiymət/tarix formatı `Intl` API ilə mərkəzi `utils/format.ts`-dədir.
+Üç qat mətn var, hamısı çoxdillidir:
 
-Gələcək miqrasiya yolu (ətraflı: `DATABASE.md` §6):
-1. `languages` cədvəli (`code`, `is_default`, `is_active`).
-2. `category_translations`, `product_translations` (`entity_id`, `language_code`, `name`, `description`, `slug`).
-3. Mövcud sahələr default dil dəyəri kimi saxlanılır → **tərcümə yoxdursa fallback**.
-4. API `Accept-Language` header və ya `?lang=` parametri ilə dili seçir.
-5. Frontend: `/en/...` URL prefiksi + dil seçicisi + yeni `en.json`.
+| Mətn | Harada saxlanılır |
+|---|---|
+| UI (menyular, düymələr, slogan, ünvan...) | `web/src/i18n/locales/<dil>.json` |
+| API xəta mesajları | `Api/Resources/SharedResource[.<dil>].resx` |
+| Kataloq məzmunu (kateqoriya/məhsul adı və təsviri) | DB: əsas sütunlar + `category_translations`, `product_translations` |
+
+**DB məzmunu:**
+- `categories.name/description`, `products.name/short_description/description` — **default dil** (az) mətni.
+- Digər dillər ayrıca cədvəldə: bir sətir = (entity, dil). PK `(category_id, language)` /
+  `(product_id, language)`, entity silinəndə tərcümələr də silinir (cascade).
+- Tərcümə yoxdursa (və ya bir sahəsi boşdursa) **default dil mətni göstərilir** (fallback).
+- Oxuma: `ICurrentLanguage` (API-də `Accept-Language`-dan) → servislər dilə görə mətn seçir. Məhsul
+  siyahısında seçim SQL-də olur (ada görə sıralama da tərcüməyə görədir); axtarış bütün dillərdə işləyir.
+  Kateqoriya ağacı keşdə bütün dillərlə saxlanılır.
+- Admin həmişə default dil məlumatı ilə işləyir; formalarda hər əlavə dil üçün "Digər dillər" bölməsi var.
+  `Translations: null` göndərilsə mövcud tərcümələr toxunulmaz qalır, siyahı göndərilsə onları əvəz edir.
+- Slug və SKU dil-neytraldır (bir məhsul = bir URL).
+
+**Planlaşdırılan dillər:** az (əsas), en, ru. Hamısının faylları hazırdır; hazırda yalnız **az** aktivdir.
+
+**Dili açmaq / bağlamaq** — `web/src/i18n/locales/<dil>.json → meta.enabled` (`true` / `false`).
+Bağlı dil UI-da görünmür (dil seçicisi, admin formalarındakı tərcümə bölməsi). Tək aktiv dil olanda dil
+seçicisi ümumiyyətlə gizlənir. Dil seçicisi mətn yox, bayraq göstərir (`web/src/i18n/flags/<dil>.svg`;
+ad yalnız tooltip və ekran oxuyucu üçündür).
+
+**Yeni dil əlavə etmək (kod dəyişmir):**
+1. `web/src/i18n/locales/<dil>.json` (`meta.name`, `meta.locale`, `meta.enabled` ilə) + `flags/<dil>.svg`.
+2. `Api/Resources/SharedResource.<dil>.resx` (`TranslationResourcesTests`-ə dil kodunu əlavə et).
+3. `appsettings.json → Localization:SupportedLanguages`-a dil kodunu əlavə et.
+
+Migration lazım deyil — tərcümə cədvəlləri istənilən sayda dili saxlayır.
 
 ## 9. Gələcək modulların əlavə olunması
 

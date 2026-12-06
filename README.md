@@ -10,7 +10,7 @@ sifariş telefon/email ilə qəbul olunur.
 | Baza | PostgreSQL 18, EF Core (snake_case), migration-lar |
 | Auth | ASP.NET Identity + JWT, `Admin` rolu |
 | Frontend | React 19 + Vite + TypeScript, Tailwind CSS v4, React Query, React Router, react-hook-form + zod |
-| Dil | Bütün UI mətnləri `web/src/i18n/az.json`-da (Azərbaycan dili) |
+| Dil | Çoxdilli: az (əsas) + en. UI — `web/src/i18n/locales/*.json`, API — `Resources/*.resx` |
 
 Ətraflı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATABASE.md](docs/DATABASE.md) ·
 [docs/API.md](docs/API.md) · [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
@@ -116,8 +116,11 @@ npm run build   # tsc -b + vite build
 
 | Nə | Harada |
 |---|---|
-| Brend adı, telefon, email, ünvan, iş saatları | `web/src/config/site.ts` |
-| UI mətnləri | `web/src/i18n/az.json` |
+| Brend adı, telefon, email | `web/src/config/site.ts` |
+| Menyular (route + tərcümə açarı) | `web/src/config/navigation.ts` |
+| UI mətnləri (slogan, ünvan, iş saatları daxil) | `web/src/i18n/locales/<dil>.json` |
+| API xəta mesajları | `src/ECommerce.Api/Resources/SharedResource[.<dil>].resx` |
+| Dəstəklənən dillər (API) | `appsettings.json → Localization:SupportedLanguages` (+ `DefaultLanguage`) |
 | Sirlər (DB, JWT açarı) | user-secrets (lokal) / environment variables (server) — bax `docs/DEVELOPMENT.md` §3 |
 | Yüklənən şəkillər | `src/ECommerce.Api/uploads/` (git-ə düşmür) |
 

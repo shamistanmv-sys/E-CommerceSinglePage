@@ -1,6 +1,7 @@
 using System.Text;
 using ECommerce.Application.Common.Abstractions;
-using ECommerce.Application.Identity;
+using ECommerce.Application.Constants;
+using ECommerce.Application.Interfaces;
 using ECommerce.Infrastructure.Identity;
 using ECommerce.Infrastructure.Persistence;
 using ECommerce.Infrastructure.Storage;
